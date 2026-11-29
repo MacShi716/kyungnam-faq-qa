@@ -20,43 +20,58 @@ function inside(box, bounds) {
     && box.y + box.h <= bounds.bottom;
 }
 
-function clamp(box, bounds) {
-  const next = { ...box };
-  if (next.w > bounds.right - bounds.left) next.w = bounds.right - bounds.left;
-  if (next.h > bounds.bottom - bounds.top) next.h = bounds.bottom - bounds.top;
-  next.x = Math.max(bounds.left, Math.min(next.x, bounds.right - next.w));
-  next.y = Math.max(bounds.top, Math.min(next.y, bounds.bottom - next.h));
-  return next;
+function anchorInside(x, y, bounds) {
+  return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
 }
 
 /**
  * Greedy priority placement.
  * items: { id, priority, x, y, w, h, text, red }
  * x/y is the roof anchor. The pill sits above it.
- * Priority 1 stays visible and is clamped into bounds.
- * Lower priorities are dropped when they overlap a kept pill, an obstacle, or the bounds.
+ *
+ * The stem/dot always points at (anchorX, anchorY). When a pill would overflow
+ * the viewport horizontally its rectangle is shifted under the anchor instead
+ * of the anchor being slid into the box, so the pin never leaves the building.
+ * Anchors outside the layout bounds are hidden even at priority 1.
+ * Priority 1 stays visible when its anchor is on-screen, even on a collision.
+ * Lower priorities are dropped on overlap, obstacle, or visual overflow.
  */
 export function layoutLabelBoxes(items, bounds, obstacles) {
   const sorted = [...items].sort((a, b) => a.priority - b.priority || a.y - b.y || String(a.id).localeCompare(String(b.id)));
   const placed = [];
   const visible = [];
   const blocks = obstacles || [];
+  const maxWidth = Math.max(0, bounds.right - bounds.left);
   for (const item of sorted) {
-    let box = {
+    const anchorX = item.x;
+    const anchorY = item.y;
+    if (!anchorInside(anchorX, anchorY, bounds)) continue;
+    const forced = item.priority <= 1;
+    const w = Math.min(item.w, maxWidth);
+    if (w <= 0) continue;
+    const h = item.h;
+    // Keep the pill above the pin. Never slide the pin vertically.
+    const y = anchorY - h - 8;
+    // Shift only the pill rectangle. The anchor must stay between its edges:
+    // x in [anchorX - w, anchorX] and x in [bounds.left, bounds.right - w].
+    const lowX = Math.max(bounds.left, anchorX - w);
+    const highX = Math.min(bounds.right - w, anchorX);
+    const x = Math.max(lowX, Math.min(anchorX - w / 2, highX));
+    const stemX = anchorX - x;
+    const box = {
       id: item.id,
       priority: item.priority,
       text: item.text,
       red: !!item.red,
-      x: item.x - item.w / 2,
-      y: item.y - item.h - 8,
-      w: item.w,
-      h: item.h,
+      x,
+      y,
+      w,
+      h,
+      anchorX,
+      anchorY,
+      stemX,
     };
-    const forced = item.priority <= 1;
-    if (!inside(box, bounds)) {
-      if (!forced) continue;
-      box = clamp(box, bounds);
-    }
+    if (!forced && !inside(box, bounds)) continue;
     const hit = placed.some((other) => overlaps(box, other, 4));
     const blocked = blocks.some((other) => other && other.w > 1 && other.h > 1 && overlaps(box, other, 2));
     if ((hit || blocked) && !forced) continue;
