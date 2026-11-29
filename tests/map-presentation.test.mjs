@@ -110,9 +110,70 @@ test("label collision keeps the red hub and drops overlaps", () => {
     { id: 9, priority: 3, x: -40, y: 40, w: 80, h: 26, text: "外", red: false },
   ], bounds, []);
   assert.equal(hidden.length, 0);
-  const forced = layoutLabelBoxes([
-    { id: 1062073167, priority: 1, x: -20, y: 20, w: 120, h: 26, text: "设计馆", red: true },
+});
+
+test("priority-1 red label near the right edge keeps its stem on the anchor", () => {
+  const bounds = { left: 8, top: 58, right: 400, bottom: 300 };
+  const item = {
+    id: 1062073167,
+    priority: 1,
+    x: 390,
+    y: 160,
+    w: 200,
+    h: 26,
+    text: "设计馆 · 留学生服务中心",
+    red: true,
+  };
+  const placed = layoutLabelBoxes([item], bounds, []);
+  assert.equal(placed.length, 1);
+  const [box] = placed;
+  assert.equal(box.id, 1062073167);
+  assert.equal(box.red, true);
+  // The pill rectangle itself is shifted to stay readable inside the viewport.
+  assert.ok(box.x >= bounds.left);
+  assert.ok(box.x + box.w <= bounds.right);
+  assert.ok(box.y === item.y - item.h - 8);
+  // The stem stays on the projected roof anchor, not under the shifted box center.
+  assert.equal(box.anchorX, 390);
+  assert.equal(box.anchorY, 160);
+  assert.ok(box.stemX >= 0 && box.stemX <= box.w);
+  assert.ok(Math.abs(box.x + box.stemX - 390) <= 0.01);
+  assert.ok(Math.abs(box.x + box.stemX - (box.x + box.w / 2)) > 1);
+  assert.equal(box.x + box.stemX, 390);
+  assert.notEqual(box.x + box.stemX, bounds.right);
+});
+
+test("an off-screen anchor hides the label even at priority 1", () => {
+  const bounds = { left: 8, top: 58, right: 400, bottom: 300 };
+  for (const x of [-20, 420]) {
+    const placed = layoutLabelBoxes([
+      { id: 1062073167, priority: 1, x, y: 160, w: 120, h: 26, text: "设计馆", red: true },
+    ], bounds, []);
+    assert.equal(placed.length, 0, `anchor x=${x} must not be parked on the edge`);
+  }
+  const above = layoutLabelBoxes([
+    { id: 1062073167, priority: 1, x: 200, y: 20, w: 120, h: 26, text: "设计馆", red: true },
   ], bounds, []);
-  assert.equal(forced.length, 1);
-  assert.ok(forced[0].x >= bounds.left);
+  assert.equal(above.length, 0);
+});
+
+test("a pill overflowing the top edge keeps its stem on the anchor", () => {
+  const bounds = { left: 8, top: 58, right: 400, bottom: 300 };
+  const item = {
+    id: 1062073167,
+    priority: 1,
+    x: 200,
+    y: 60,
+    w: 200,
+    h: 26,
+    text: "设计馆 · 留学生服务中心",
+    red: true,
+  };
+  const placed = layoutLabelBoxes([item], bounds, []);
+  assert.equal(placed.length, 1);
+  const [box] = placed;
+  assert.equal(box.y, 60 - 26 - 8);
+  assert.equal(box.anchorY, 60);
+  assert.equal(box.y + box.h + 8, 60);
+  assert.ok(Math.abs(box.x + box.stemX - 200) <= 0.01);
 });

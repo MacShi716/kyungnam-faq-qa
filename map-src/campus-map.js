@@ -231,8 +231,8 @@ const MAP_CSS = `
 .map-facilities li{padding:3px 8px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-size:.78rem}
 .map-floor-note,.map-floor-note-alt,.map-floor-freshness{font-size:.78rem;color:var(--muted);line-height:1.45}
 .map-pill{position:absolute;pointer-events:auto;border:1px solid var(--map-line);border-radius:3px;padding:2px 6px 3px;background:rgba(255,252,247,.92);color:#1c2430;font:inherit;font-size:11px;font-weight:600;letter-spacing:.01em;line-height:1.3;white-space:nowrap;box-shadow:none;cursor:pointer}
-.map-pill::before{content:"";position:absolute;left:50%;top:100%;width:1px;height:9px;background:currentColor;opacity:.7}
-.map-pill::after{content:"";position:absolute;left:50%;top:calc(100% + 8px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
+.map-pill::before{content:"";position:absolute;left:var(--stem-x,50%);top:100%;width:1px;height:9px;background:currentColor;opacity:.7;transform:translateX(-50%)}
+.map-pill::after{content:"";position:absolute;left:var(--stem-x,50%);top:calc(100% + 8px);width:4px;height:4px;transform:translateX(-50%);border-radius:50%;background:currentColor}
 .map-pill.is-red{background:rgba(255,252,247,.94);color:#b91c1c;border-color:#c92a2a}
 .map-modal[data-theme="dark"] .map-pill{background:rgba(16,18,22,.82);color:#f4f7fb;border-color:rgba(255,255,255,.16)}
 .map-modal[data-theme="dark"] .map-pill.is-red{color:#c92a2a;border-color:#c92a2a;background:rgba(22,14,14,.88)}
@@ -2368,6 +2368,8 @@ function layoutLabels() {
     node.style.left = `${box.x}px`;
     node.style.top = `${box.y}px`;
     node.style.width = `${box.w}px`;
+    node.style.height = `${box.h}px`;
+    node.style.setProperty("--stem-x", `${box.stemX}px`);
   }
 }
 
