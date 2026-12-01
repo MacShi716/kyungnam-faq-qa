@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
+  CHANGJO_SCHEMATIC_ID,
   RED_OSM_ID,
   clampTint,
   lightRig,
@@ -8,7 +9,17 @@ import {
   settleTint,
 } from "./colors.mjs";
 import { layoutLabelBoxes, measureLabel } from "./labels.mjs";
-import { displayTitle, directoryRank, faqButtonLabel, officialLinkLabel } from "./present.mjs";
+import {
+  buildingIdOf,
+  displayTitle,
+  directoryRank,
+  entriesForBuilding,
+  faqButtonLabel,
+  hasMesh,
+  officialLinkLabel,
+  sameBuildingId,
+  showsNoMesh,
+} from "./present.mjs";
 import { blobMatchesQuery, entrySearchBlob } from "./search.mjs";
 import {
   applyAtmosphereTheme,
@@ -112,7 +123,7 @@ const TEXT = {
     viewFaq: "查看相关 FAQ", noFaq: "暂无对应 FAQ", textOnly: "文字地点",
     notice: "Copernicus · 数据来源与许可", licenseTitle: "数据来源与许可", loading: "正在加载校园地图…",
     fallback: "当前环境无法显示 3D 模型。可以搜索地点列表，或打开官方校园地图。",
-    schematic: "本图为示意图：地势来自约 30 米卫星地表模型（DSM），建筑平面来自 OpenStreetMap 轮廓，楼高为统一示意高度，不是实测地形、实测楼高，也不是导航路线。",
+    schematic: "本图为示意图：地势来自约 30 米卫星地表模型（DSM），建筑平面来自 OpenStreetMap 轮廓，楼高为统一示意高度，不是实测地形、实测楼高，也不是导航路线。创造馆（官方地图 43 号）没有可安全对应的 OSM 建筑轮廓，图上的平面是示意线，不是 ODbL 数据，也不是测绘轮廓。",
     summary: "地形高程使用 Copernicus WorldDEM-30 公开数据，只用于这张校园示意图。欧盟、ESA、DLR 与 Airbus 不对使用该数据承担责任，也不表示认可本页面。",
     officialMap: "庆南大学 2026 校园地图", ext: "外部官方链接", empty: "没有匹配的地点", phone: "电话",
     dialog: "庆南大学 3D 校园示意图",
@@ -159,7 +170,7 @@ const TEXT = {
     viewFaq: "관련 FAQ 보기", noFaq: "연결된 FAQ 없음", textOnly: "텍스트 안내",
     notice: "Copernicus · 출처·라이선스", licenseTitle: "데이터 출처 및 라이선스", loading: "캠퍼스맵을 불러오는 중…",
     fallback: "이 환경에서는 3D 모형을 표시할 수 없습니다. 장소 목록을 검색하거나 공식 캠퍼스맵을 여세요.",
-    schematic: "이 화면은 모식도입니다. 지형은 약 30m 위성 표면모델(DSM)이고 건물 평면은 OpenStreetMap 윤곽이며 건물 높이는 동일한 예시 높이입니다. 측량 지형·높이 또는 길안내 경로가 아닙니다.",
+    schematic: "이 화면은 모식도입니다. 지형은 약 30m 위성 표면모델(DSM)이고 건물 평면은 OpenStreetMap 윤곽이며 건물 높이는 동일한 예시 높이입니다. 측량 지형·높이 또는 길안내 경로가 아닙니다. 창조관(공식 지도 43번)은 안전하게 대응할 OSM 건물 윤곽이 없어 모식 평면을 씁니다. 이 윤곽은 ODbL 데이터가 아니고 측량 윤곽도 아닙니다.",
     summary: "지형 고도는 Copernicus WorldDEM-30 공개 자료를 사용하며 이 캠퍼스 모식도에만 씁니다. EU, ESA, DLR, Airbus는 이 자료의 사용에 책임을 지지 않으며 이 페이지를 보증하거나 승인하지 않습니다.",
     officialMap: "경남대 2026 캠퍼스맵", ext: "외부 공식 링크", empty: "일치하는 장소가 없습니다", phone: "전화",
     dialog: "경남대학교 3D 캠퍼스 모식도",
@@ -676,10 +687,14 @@ function makeIntlButton(className) {
 
 function paintIntl(shell) {
   const copy = TEXT[shell.lang];
+  const placed = !!(shell.poi && shell.poi.entries.some((entry) => (entry.faqId === "F83" || entry.faqId === "F86") && hasMesh(entry)));
   for (const node of [shell.intlPill, shell.intlBanner]) {
     if (!node) continue;
     node.querySelector(".map-intl-title").textContent = copy.intlTitle;
-    node.querySelector("small").textContent = copy.noMesh;
+    const sub = node.querySelector("small");
+    if (!sub) continue;
+    sub.textContent = placed ? "" : copy.noMesh;
+    sub.hidden = placed;
   }
 }
 
@@ -1188,7 +1203,7 @@ function renderDirectory() {
     const name = document.createElement("strong");
     name.textContent = displayTitle(entry, shell.lang);
     const meta = document.createElement("small");
-    const badge = entry.spatialStatus === "mapped" ? "3D" : copy.textOnly;
+    const badge = hasMesh(entry) ? "3D" : copy.textOnly;
     meta.textContent = `${badge} · ${catOf(entry, shell.lang)} · ${shell.lang === "ko" ? entry.nameZh : entry.nameKo}`;
     node.append(name, meta);
     node.addEventListener("click", () => activateEntry(entry));
@@ -1214,16 +1229,29 @@ function relatedEntries(entry) {
   return rows.length ? rows : [entry];
 }
 
+function meshIdFor(entry) {
+  if (!entry || !hasMesh(entry)) return null;
+  if (entry.schematicBuildingId) return buildingIdOf(entry.schematicBuildingId);
+  if (entry.osmBuildingIds && entry.osmBuildingIds.length) return entry.osmBuildingIds[0];
+  return null;
+}
+
 function openInternational() {
-  const entry = findFaq("F86");
+  const entry = findFaq("F86") || findFaq("F83");
   if (!entry) return;
+  const meshId = meshIdFor(entry);
+  if (meshId != null && session && session.webgl) {
+    selectBuilding(meshId, entry.faqId);
+    return;
+  }
   showDetail(relatedEntries(entry), entry, null);
 }
 
 function activateEntry(entry) {
   if (!session) return;
-  if (entry.spatialStatus === "mapped" && entry.osmBuildingIds && entry.osmBuildingIds.length && session.webgl) {
-    selectBuilding(entry.osmBuildingIds[0], entry.faqId);
+  const meshId = meshIdFor(entry);
+  if (meshId != null && session.webgl) {
+    selectBuilding(meshId, entry.faqId);
     return;
   }
   showDetail(relatedEntries(entry), entry, null);
@@ -1366,8 +1394,10 @@ function showUnlinked(building) {
   shell.detailBuilding = building;
   revealDetail(shell);
   shell.info.replaceChildren();
-  const name = (building.tags && (building.tags.name || building.tags["name:ko"])) || ("OSM " + building.osmId);
-  shell.info.appendChild(detailHeader(name, "OSM " + building.osmId));
+  const schematic = !!(building && (building.schematic || building.osmId === CHANGJO_SCHEMATIC_ID || (typeof building.osmId === "string" && !/^\d+$/.test(String(building.osmId)))));
+  const named = building.tags && (building.tags["name:zh"] || building.tags.name || building.tags["name:ko"]);
+  const name = named || (schematic ? String(building.osmId) : ("OSM " + building.osmId));
+  shell.info.appendChild(detailHeader(name, schematic ? "" : ("OSM " + building.osmId)));
   if (Number(building.osmId) === OLD_MUSEUM_OSM) {
     const note = document.createElement("p");
     note.className = "map-warning";
@@ -1381,7 +1411,7 @@ function showUnlinked(building) {
   }
   const missing = document.createElement("p");
   missing.className = "map-no-faq";
-  missing.textContent = copy.noFaq + " · OSM " + building.osmId;
+  missing.textContent = schematic ? copy.noFaq : (copy.noFaq + " · OSM " + building.osmId);
   shell.info.append(missing, favButton("osm:" + building.osmId));
   appendDetailSummary(shell, name, false);
   syncWalkChrome(shell);
@@ -1427,12 +1457,11 @@ function showDetail(entries, focus, building) {
     role.textContent = copy.roleBadge;
     badges.appendChild(role);
   }
-  const mapped = list.some((entry) => entry.spatialStatus === "mapped");
+  const mapped = list.some((entry) => hasMesh(entry));
   if (!mapped) {
     const badge = document.createElement("span");
     badge.className = "map-badge";
-    const intl = list.some((entry) => entry.faqId === "F86" || entry.faqId === "F83");
-    badge.textContent = intl ? copy.noMesh : copy.textOnly;
+    badge.textContent = list.some((entry) => showsNoMesh(entry)) ? copy.noMesh : copy.textOnly;
     badges.appendChild(badge);
   }
   if (badges.childElementCount) shell.info.appendChild(badges);
@@ -1560,8 +1589,7 @@ function showDetail(entries, focus, building) {
     shell.info.appendChild(faq);
   }
   shell.info.appendChild(favButton(favId(focusEntry)));
-  const intl = list.some((entry) => entry.faqId === "F86" || entry.faqId === "F83");
-  appendDetailSummary(shell, title, !mapped && intl);
+  appendDetailSummary(shell, title, !mapped && list.some((entry) => showsNoMesh(entry)));
   layoutLabels();
   syncWalkChrome(shell);
 }
@@ -1601,13 +1629,24 @@ function openFaq(id) {
 
 function indexEntries(poi) {
   const byOsm = new Map();
+  const ids = [];
+  const seen = new Set();
   for (const entry of poi.entries) {
     for (const id of entry.osmBuildingIds || []) {
-      const list = byOsm.get(id) || [];
-      list.push(entry);
-      byOsm.set(id, list);
+      const key = buildingIdOf(id);
+      if (key === "" || seen.has(key)) continue;
+      seen.add(key);
+      ids.push(key);
+    }
+    if (entry.schematicBuildingId) {
+      const key = buildingIdOf(entry.schematicBuildingId);
+      if (key !== "" && !seen.has(key)) {
+        seen.add(key);
+        ids.push(key);
+      }
     }
   }
+  for (const id of ids) byOsm.set(id, entriesForBuilding(poi.entries, id));
   return byOsm;
 }
 
@@ -1673,6 +1712,7 @@ function paintBuildings() {
 
 function labelText(record, lang) {
   if (!record.entries.length || record.kind === "neutral") return "";
+  if (record.schematic || record.osmId === CHANGJO_SCHEMATIC_ID) return TEXT[lang].intlTitle;
   if (record.osmId === RED_OSM_ID || record.kind === "red") return TEXT[lang].designLabel;
   const main = record.entries.find((entry) => entry.entryId !== "POI-MUSEUM" && entry.faqId !== "F85") || record.entries[0];
   if (!main) return "";
@@ -1690,10 +1730,14 @@ function labelPriority(record) {
 function selectBuilding(osmId, faqId) {
   const shell = session;
   if (!shell) return;
-  const record = shell.buildings.find((item) => item.osmId === osmId);
-  if (!record) return;
+  const record = shell.buildings.find((item) => sameBuildingId(item.osmId, osmId));
+  if (!record) {
+    const entry = faqId ? findFaq(faqId) : null;
+    if (entry) showDetail(relatedEntries(entry), entry, null);
+    return;
+  }
   shell.detailExpanded = false;
-  shell.selectedId = osmId;
+  shell.selectedId = record.osmId;
   paintBuildings();
   const focus = (faqId && record.entries.find((entry) => entry.faqId === faqId)) || record.entries[0] || null;
   if (record.entries.length) showDetail(record.entries, focus, record.building);
@@ -2041,7 +2085,15 @@ function toggleWalk() {
   if (fromOverview) {
     const pitched = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
     const level = pitched > 0 ? Math.min(0.12, pitched) : 0;
-    startWalk(shell, spot.x, spot.z, yaw, level, null);
+    let x = spot.x;
+    let z = spot.z;
+    if (walkBlocked(shell, x, z)) {
+      const prefer = shell.camera.position;
+      const cleared = outsideStand({ x, z }, prefer.x, prefer.z, (px, pz) => walkBlocked(shell, px, pz), 18);
+      x = cleared.x;
+      z = cleared.z;
+    }
+    startWalk(shell, x, z, yaw, level, null);
     return;
   }
   const look = { x: Math.sin(yaw), z: -Math.cos(yaw) };
@@ -2328,7 +2380,8 @@ function layoutLabels() {
   for (const record of shell.buildings) {
     const text = labelText(record, shell.lang);
     if (!text) continue;
-    const point = new THREE.Vector3(record.centroid.x, record.seat.baseY + SCHEMATIC_HEIGHT_M + 4.2, record.centroid.z);
+    const anchor = record.labelAnchor || record.centroid;
+    const point = new THREE.Vector3(anchor.x, record.seat.baseY + SCHEMATIC_HEIGHT_M + 4.2, anchor.z);
     point.project(shell.camera);
     if (point.z > 1) continue;
     const size = measureLabel(text);
@@ -2358,13 +2411,13 @@ function layoutLabels() {
       node.dataset.osmId = String(box.id);
       node.addEventListener("click", (event) => {
         event.stopPropagation();
-        selectBuilding(Number(node.dataset.osmId), "");
+        selectBuilding(buildingIdOf(node.dataset.osmId), "");
       });
       shell.labelLayer.appendChild(node);
     }
     node.textContent = box.text;
     node.classList.toggle("is-red", box.red);
-    node.classList.toggle("is-active", Number(box.id) === shell.selectedId);
+    node.classList.toggle("is-active", sameBuildingId(box.id, shell.selectedId));
     node.style.left = `${box.x}px`;
     node.style.top = `${box.y}px`;
     node.style.width = `${box.w}px`;
@@ -3533,19 +3586,22 @@ export async function open(opts) {
   bind(shell, document, "fullscreenchange", () => { if (session) paintChrome(session); });
   mountDirectory(shell);
   try {
-    const [osm, terrain, poi, layers] = await Promise.all([
+    const [osm, terrain, poi, layers, schematic] = await Promise.all([
       fetchJson("osm-buildings.json"),
       fetchJson("campus-terrain.json"),
       fetchJson("campus-poi-directory.json"),
       fetchJson("osm-campus-layers.json"),
+      fetchJson("schematic-buildings.json"),
     ]);
     if (gen !== bootGen || session !== shell) return;
     shell.osm = osm;
     shell.terrain = terrain;
     shell.poi = poi;
     shell.layers = layers;
+    shell.schematic = schematic;
     shell.byOsm = indexEntries(poi);
     renderDirectory();
+    paintIntl(shell);
     if (!probeWebGL2()) {
       showFallback(shell, "no-webgl2");
       if (opts.faqId) focusFaq(opts.faqId);

@@ -2,6 +2,9 @@
 
 export const RED_OSM_ID = 1062073167;
 
+/** Schematic footprint for official 2026 map #43. Not an OSM way id. */
+export const CHANGJO_SCHEMATIC_ID = "changjo-43";
+
 /** Unnamed outlines, the pre-2008 museum outline, 생활과학관, and 제2경상관. */
 export const NEUTRAL_OSM_IDS = Object.freeze([
   1061922824,
@@ -44,6 +47,7 @@ function mix3(a, b, t) {
 }
 
 export function buildingKind(osmId, linked) {
+  if (String(osmId) === CHANGJO_SCHEMATIC_ID) return linked ? "red" : "neutral";
   const id = Number(osmId);
   if (id === RED_OSM_ID) return "red";
   if (NEUTRAL_OSM_IDS.includes(id) || !linked) return "neutral";
@@ -121,7 +125,7 @@ export function materialSet(tint, theme) {
 /** Design Hall and 본관 keep their own colors. Ordinary walls follow the tint. */
 export function wallPaint(osmId, archetype, tint, theme) {
   const dark = theme === "dark";
-  if (archetype === "crimson" || osmId === DESIGN_HALL_ID) {
+  if (archetype === "crimson" || osmId === DESIGN_HALL_ID || String(osmId) === CHANGJO_SCHEMATIC_ID) {
     return { mass: 0xc92a2a, skirt: 0x9b1c1c, tinted: false };
   }
   if (osmId === MAIN_HALL_ID) {

@@ -37,8 +37,44 @@ export function displayTitle(entry, lang) {
   return entry.labelZh || entry.nameZh || "";
 }
 
+/** Numeric OSM way ids stay numbers. Schematic ids such as changjo-43 stay strings. */
+export function buildingIdOf(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (value == null) return "";
+  const text = String(value);
+  if (/^\d+$/.test(text)) return Number(text);
+  return text;
+}
+
+export function sameBuildingId(a, b) {
+  if (a == null || b == null || a === "" || b === "") return false;
+  return buildingIdOf(a) === buildingIdOf(b);
+}
+
+/** A directory row has a drawn mesh when it is OSM-mapped or bound to a schematic footprint. */
+export function hasMesh(entry) {
+  if (!entry) return false;
+  if (entry.spatialStatus === "schematic-mapped" && entry.schematicBuildingId) return true;
+  return entry.spatialStatus === "mapped" && (entry.osmBuildingIds || []).length > 0;
+}
+
+/** True only while 创造馆 / 国际处 still have no host mesh. */
+export function showsNoMesh(entry) {
+  if (!entry || hasMesh(entry)) return false;
+  return entry.faqId === "F83" || entry.faqId === "F86";
+}
+
+export function entriesForBuilding(entries, buildingId) {
+  const key = buildingIdOf(buildingId);
+  if (key === "") return [];
+  return (entries || []).filter((entry) => {
+    if (entry.schematicBuildingId && buildingIdOf(entry.schematicBuildingId) === key) return true;
+    return (entry.osmBuildingIds || []).some((id) => buildingIdOf(id) === key);
+  });
+}
+
 export function directoryRank(entry) {
-  if ((entry.osmBuildingIds || []).length || entry.spatialStatus === "mapped") return 0;
+  if (hasMesh(entry) || (entry.osmBuildingIds || []).length || entry.spatialStatus === "mapped") return 0;
   if (entry.faqId === "F41") return 2;
   return 1;
 }

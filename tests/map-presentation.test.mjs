@@ -106,6 +106,13 @@ test("label collision keeps the red hub and drops overlaps", () => {
   assert.ok(ids.includes(1062073167));
   assert.equal(ids.includes(1062064821), false);
   assert.ok(ids.includes(1062071979));
+  const bothRed = layoutLabelBoxes([
+    { id: 1062073167, priority: 1, x: 80, y: 200, w: 160, h: 26, text: "设计馆 · 留学生服务中心", red: true },
+    { id: "changjo-43", priority: 1, x: 280, y: 80, w: 180, h: 26, text: "国际处 · 创造馆 1F", red: true },
+  ], bounds, []);
+  const bothIds = bothRed.map((box) => box.id);
+  assert.ok(bothIds.includes(1062073167));
+  assert.ok(bothIds.includes("changjo-43"));
   const hidden = layoutLabelBoxes([
     { id: 9, priority: 3, x: -40, y: 40, w: 80, h: 26, text: "外", red: false },
   ], bounds, []);

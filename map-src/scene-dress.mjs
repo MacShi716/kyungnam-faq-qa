@@ -974,10 +974,26 @@ function mergeAndAdd(shell, geos, mat, shadow, layer) {
   return mesh;
 }
 
+function listedBuildings(shell) {
+  const osm = (shell.osm && shell.osm.buildings) || [];
+  const extra = ((shell.schematic && shell.schematic.buildings) || []).map((raw) => ({
+    osmId: raw.id,
+    footprintXZ: raw.footprintXZ,
+    tags: {
+      name: raw.nameKo || raw.nameZh || String(raw.id || ""),
+      "name:ko": raw.nameKo || "",
+      "name:zh": raw.nameZh || "",
+    },
+    schematic: true,
+    labelAnchorXZ: raw.labelAnchorXZ || (raw.officialMarker && raw.officialMarker.xz) || null,
+  })).filter((item) => item.osmId && Array.isArray(item.footprintXZ) && item.footprintXZ.length >= 4);
+  return osm.concat(extra);
+}
+
 function buildTrees(shell, layers) {
   const trees = placeTrees({
     terrain: shell.terrain,
-    buildings: shell.osm.buildings,
+    buildings: listedBuildings(shell),
     layers,
   });
   shell.treeCount = trees.length;
@@ -1049,7 +1065,7 @@ function mergeGeos(geos) {
 
 export function buildRealisticBuildings(shell) {
   const gravelTex = trackOwned(shell, canvasTexture(paintGravel(), THREE.SRGBColorSpace, 0.25, 0.25));
-  for (const building of shell.osm.buildings) {
+  for (const building of listedBuildings(shell)) {
     const seat = measureFootprint(building.footprintXZ, shell.terrain);
     const roofY = seat.baseY + SCHEMATIC_HEIGHT_M;
     const built = footprintShell(building.footprintXZ, {
@@ -1064,6 +1080,8 @@ export function buildRealisticBuildings(shell) {
     const archetype = archetypeFor(building.osmId, kind);
     const spec = ARCHETYPE_COLOR[archetype];
     const centroid = ringCentroid(open);
+    const anchor = building.labelAnchorXZ;
+    const pin = anchor && anchor.length >= 2 ? { x: anchor[0], z: anchor[1] } : centroid;
     const facade = makeFacadeMaterial(shell, archetype);
     const skirtMat = stdMat(shell, { color: spec.skirt, roughness: 0.96, metalness: 0 });
     const parapetMat = stdMat(shell, { color: spec.roof, roughness: 0.78, metalness: 0.05 });
@@ -1098,8 +1116,9 @@ export function buildRealisticBuildings(shell) {
       const mech = stdMat(shell, { color: 0x6d6962, roughness: 0.7, metalness: 0.22 });
       const w = Math.max(3.2, Math.min(12, Math.sqrt(area) * 0.2));
       const box = new THREE.Mesh(new THREE.BoxGeometry(w, area > 640 ? 2.6 : 1.9, w * 0.62), mech);
-      const ox = ((building.osmId % 7) - 3) * 0.7;
-      const oz = (((building.osmId >> 3) % 5) - 2) * 0.7;
+      const idNum = Number.isFinite(Number(building.osmId)) ? Number(building.osmId) : 0;
+      const ox = ((idNum % 7) - 3) * 0.7;
+      const oz = (((idNum >> 3) % 5) - 2) * 0.7;
       box.position.set(centroid.x + ox, roofY + 0.08 + box.geometry.parameters.height / 2, centroid.z + oz);
       box.castShadow = true;
       box.receiveShadow = true;
@@ -1126,7 +1145,7 @@ export function buildRealisticBuildings(shell) {
         new THREE.CylinderGeometry(0.08, 0.1, 4.8, 6),
         stdMat(shell, { color: 0x2a2724, roughness: 0.45, metalness: 0.35 }),
       );
-      pole.position.set(centroid.x, roofY + 3.2, centroid.z);
+      pole.position.set(pin.x, roofY + 3.2, pin.z);
       const lampMat = stdMat(shell, {
         color: 0xc92a2a,
         emissive: new THREE.Color(0xc92a2a),
@@ -1135,7 +1154,7 @@ export function buildRealisticBuildings(shell) {
         metalness: 0.1,
       });
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), lampMat);
-      lamp.position.set(centroid.x, roofY + 5.7, centroid.z);
+      lamp.position.set(pin.x, roofY + 5.7, pin.z);
       group.add(ring, pole, lamp);
       beacon = lamp;
     }
@@ -1145,6 +1164,8 @@ export function buildRealisticBuildings(shell) {
       building,
       entries,
       mapped: entries.length > 0,
+      schematic: !!building.schematic,
+      labelAnchor: building.schematic ? pin : null,
       kind,
       archetype,
       skirt: skirtMesh,
