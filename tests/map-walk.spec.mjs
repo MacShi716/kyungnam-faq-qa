@@ -131,7 +131,9 @@ test("walk controls move the camera and a building detail does not teleport", as
   expect(origin).toBeLessThan(5);
 
   await page.locator(".map-intl-pill").click();
-  await expect(page.locator(".map-info")).toContainText("暂无3D轮廓");
+  await expect(page.locator(".map-info")).toContainText("国际处");
+  await expect(page.locator(".map-info")).toContainText("创造馆");
+  await expect(page.locator(".map-info")).not.toContainText("暂无3D轮廓");
   const intl = await page.evaluate(() => window.CampusMap.debugSnapshot());
   expect(intl.viewMode).toBe("orbit");
   expect(intl.focusId).toBe(null);

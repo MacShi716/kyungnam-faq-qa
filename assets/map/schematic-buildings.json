@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "kind": "schematic-footprint",
+  "notOsm": true,
+  "notOdbl": true,
+  "license": "Schematic trace for this FAQ campus map. Not an OpenStreetMap way, not ODbL, and not a survey-grade outline.",
+  "note": "Official 2026 campus map #43 창조관 has no safe OSM building match. This file is separate from osm-buildings.json so OSM data, the ODbL license, and the terrain notices stay unchanged.",
+  "projection": {
+    "originLat": 35.1814992311479,
+    "originLon": 128.55361979266598,
+    "metersPerDegLat": 111320,
+    "metersPerDegLon": 90985.28528822072,
+    "axes": "+X East, +Z South; ring is CCW in X,Z"
+  },
+  "buildings": [
+    {
+      "id": "changjo-43",
+      "osmId": null,
+      "nameKo": "창조관",
+      "nameZh": "创造馆",
+      "officialMapNumber": 43,
+      "officialMarker": {
+        "lat": 35.18209224201133,
+        "lon": 128.5534323395435,
+        "xz": [
+          -17.06,
+          -66.01
+        ],
+        "sourceUrl": "https://www.kyungnam.ac.kr/campusTour/ko/view.do?selArtcl=48"
+      },
+      "labelAnchorXZ": [
+        -17.06,
+        -66.01
+      ],
+      "labelAnchorBasis": "official campus-tour Kakao marker (rooftop garden on #43), not the polygon centroid",
+      "footprintCentroidXZ": [
+        -8.53,
+        -63.65
+      ],
+      "footprintXZ": [
+        [
+          -45.06,
+          -130.01
+        ],
+        [
+          -39.06,
+          -140.01
+        ],
+        [
+          -13.06,
+          -140.01
+        ],
+        [
+          -9.06,
+          -128.01
+        ],
+        [
+          -9.06,
+          -88.01
+        ],
+        [
+          2.94,
+          -82.01
+        ],
+        [
+          14.94,
+          -70.01
+        ],
+        [
+          18.94,
+          -56.01
+        ],
+        [
+          24.94,
+          -42.01
+        ],
+        [
+          34.94,
+          -30.01
+        ],
+        [
+          40.94,
+          -14.01
+        ],
+        [
+          38.94,
+          1.99
+        ],
+        [
+          22.94,
+          11.99
+        ],
+        [
+          8.94,
+          3.99
+        ],
+        [
+          -1.06,
+          -12.01
+        ],
+        [
+          -13.06,
+          -26.01
+        ],
+        [
+          -25.06,
+          -40.01
+        ],
+        [
+          -35.06,
+          -48.01
+        ],
+        [
+          -43.06,
+          -60.01
+        ],
+        [
+          -45.06,
+          -82.01
+        ],
+        [
+          -47.06,
+          -106.01
+        ],
+        [
+          -47.06,
+          -120.01
+        ],
+        [
+          -45.06,
+          -130.01
+        ]
+      ],
+      "sourceUrls": [
+        "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
+        "https://www.kyungnam.ac.kr/campusTour/ko/view.do?selArtcl=48"
+      ],
+      "evidence": "Official 2026 map #43, the large terraced building between 제1경영관 (#25) and 한마미래관 (#29). The official Kakao marker sits inside this ring. No OSM way is named 창조관. Not used as an id: unnamed way 1062069659 (about 123 m from 창조관 and about 11 m from 국제어학관), 1061922824 (제1경영관), 1061923278 (old museum outline near 한마관; the museum stays on 한마미래관), 1062066160 (체육관), and park 1035936806 (leisure=park, not a building). The footprint is a schematic trace of that terraced roof."
+    }
+  ]
+}
