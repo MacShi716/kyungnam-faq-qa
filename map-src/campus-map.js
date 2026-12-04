@@ -516,6 +516,19 @@ function probeWebGL2() {
   }
 }
 
+function nextPaint() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    requestAnimationFrame(() => setTimeout(finish, 0));
+    setTimeout(finish, 120);
+  });
+}
+
 function bind(shell, target, type, fn, opts) {
   target.addEventListener(type, fn, opts);
   shell.unbinds.push(() => target.removeEventListener(type, fn, opts));
@@ -3607,6 +3620,9 @@ export async function open(opts) {
       if (opts.faqId) focusFaq(opts.faqId);
       return;
     }
+    // buildScene blocks the main thread for a while; let the modal and its loading line paint first.
+    await nextPaint();
+    if (gen !== bootGen || session !== shell) return;
     try {
       buildScene(shell);
     } catch (err) {
