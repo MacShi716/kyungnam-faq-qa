@@ -2089,6 +2089,32 @@ function exitWalk(shell) {
   poke();
 }
 
+const WALK_ENTRY_VIEW_M = 12;
+
+function wallAhead(shell, x, z, yaw) {
+  const rings = buildingRings(shell);
+  const ax = Math.sin(yaw);
+  const az = -Math.cos(yaw);
+  for (let d = 2; d <= WALK_ENTRY_VIEW_M; d += 2) {
+    if (footprintBlocked(x + ax * d, z + az * d, rings, 0)) return true;
+  }
+  return false;
+}
+
+/** Steps an overview walk entry back along the view until the first metres ahead are open. */
+function backOffWall(shell, x, z, yaw) {
+  if (!wallAhead(shell, x, z, yaw)) return { x, z };
+  const ax = Math.sin(yaw);
+  const az = -Math.cos(yaw);
+  for (let back = 3; back <= 30; back += 3) {
+    const px = x - ax * back;
+    const pz = z - az * back;
+    if (walkBlocked(shell, px, pz)) continue;
+    if (!wallAhead(shell, px, pz, yaw)) return { x: px, z: pz };
+  }
+  return { x, z };
+}
+
 function toggleWalk() {
   const shell = session;
   if (!shell || !shell.camera || !shell.terrain || !shell.controls) return;
@@ -2114,7 +2140,8 @@ function toggleWalk() {
       x = cleared.x;
       z = cleared.z;
     }
-    startWalk(shell, x, z, yaw, level, null);
+    const opened = backOffWall(shell, x, z, yaw);
+    startWalk(shell, opened.x, opened.z, yaw, level, null);
     return;
   }
   const look = { x: Math.sin(yaw), z: -Math.cos(yaw) };
