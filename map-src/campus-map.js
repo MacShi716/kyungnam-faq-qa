@@ -1054,7 +1054,11 @@ function paintChrome(shell) {
       else if (action === "zoom-out") zoomBy(1.22);
       else if (action === "reset") frameCampus();
       else if (action === "north") faceNorth();
-      else if (action === "walk") toggleWalk();
+      else if (action === "walk") {
+        toggleWalk();
+        // A pointer-started walk hands Space to the jump; keyboard activation keeps focus on the button.
+        if (event.detail > 0 && session.walk && session.walk.active && document.activeElement === node) node.blur();
+      }
       else if (action === "full") toggleFull();
       else if (action === "directory") {
         session.root.classList.toggle("dir-collapsed");
@@ -2162,6 +2166,10 @@ function toggleView() {
 function stepWalk(shell) {
   const walk = shell.walk;
   if (!walk || !walk.active) return false;
+  if ((walk.held.size || walk.sprint) && !documentFocused()) {
+    walk.held.clear();
+    walk.sprint = false;
+  }
   const now = performance.now();
   const prev = walk.t || now;
   walk.t = now;
@@ -2192,6 +2200,14 @@ function stepWalk(shell) {
   return travelled > 0 || walk.held.size > 0 || !!(stickAxis && stickAxis.power > 0) || !walk.grounded;
 }
 
+function documentFocused() {
+  try {
+    return typeof document.hasFocus !== "function" || document.hasFocus();
+  } catch (e) {
+    return true;
+  }
+}
+
 function queueJump(walk) {
   if (!walk || !walk.active) return;
   walk.jumpQueued = true;
@@ -2203,12 +2219,29 @@ function uiOwnsKey(event) {
   const el = event.target;
   if (!el || !el.tagName) return false;
   const tag = el.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return true;
-  return !!el.isContentEditable;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (el.isContentEditable) return true;
+  // Buttons and links keep their own activation keys; movement keys still reach the walker.
+  if (tag === "BUTTON" || tag === "A") return event.code === "Space" || event.code === "Enter" || event.code === "NumpadEnter";
+  return false;
 }
 
 function onWalkKey(event, down) {
   if (!session || !session.walk) return;
+  if (down && (event.metaKey || event.ctrlKey || event.altKey)) {
+    releaseWalkPointers();
+    return;
+  }
+  if (!down && (event.key === "Meta" || event.key === "OS")) {
+    // macOS drops keyup for keys released while Meta is held.
+    releaseWalkPointers();
+    return;
+  }
+  if (!down) {
+    const action = WALK_KEYS[event.code];
+    if (action && session.walk.held.has(action)) holdWalk(action, false);
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") session.walk.sprint = false;
+  }
   if (uiOwnsKey(event)) return;
   const walk = session.walk;
   if (event.code === "Space") {
@@ -3605,6 +3638,8 @@ export async function open(opts) {
   }, true);
   bind(shell, window, "resize", resize);
   bind(shell, window, "blur", releaseWalkPointers);
+  bind(shell, window, "pagehide", releaseWalkPointers);
+  bind(shell, window, "contextmenu", releaseWalkPointers, true);
   bind(shell, document, "visibilitychange", () => {
     if (document.visibilityState !== "visible") releaseWalkPointers();
   });
