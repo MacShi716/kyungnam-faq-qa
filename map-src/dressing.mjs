@@ -126,7 +126,30 @@ export function visualGrid(terrain, sample) {
       heights[j * VISUAL_COLS + i] = y;
     }
   }
-  return { positions, heights, width: VISUAL_COLS, x0, x1, z0, z1 };
+  return { positions, heights, width: VISUAL_COLS, rows: VISUAL_ROWS, x0, x1, z0, z1 };
+}
+
+/**
+ * Height of the drawn terrain triangles at (x, z). Cells split along a(i,j)–d(i+1,j+1),
+ * matching terrainCellIndices. Returns null outside the grid.
+ */
+export function gridMeshHeight(grid, x, z) {
+  const cols = grid.width;
+  const rows = grid.rows || grid.heights.length / cols;
+  const fx = ((x - grid.x0) / (grid.x1 - grid.x0)) * (cols - 1);
+  const fz = ((z - grid.z0) / (grid.z1 - grid.z0)) * (rows - 1);
+  if (!(fx >= 0 && fx <= cols - 1 && fz >= 0 && fz <= rows - 1)) return null;
+  const i = Math.min(cols - 2, Math.floor(fx));
+  const j = Math.min(rows - 2, Math.floor(fz));
+  const u = fx - i;
+  const v = fz - j;
+  const h = grid.heights;
+  const ha = h[j * cols + i];
+  const hb = h[j * cols + i + 1];
+  const hc = h[(j + 1) * cols + i];
+  const hd = h[(j + 1) * cols + i + 1];
+  if (u >= v) return ha + u * (hb - ha) + v * (hd - hb);
+  return ha + v * (hc - ha) + u * (hd - hc);
 }
 
 function distToSeg(px, pz, ax, az, bx, bz) {

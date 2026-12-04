@@ -24,6 +24,12 @@ async function openMap(page) {
   await expect(page.locator(".map-status")).toBeHidden({ timeout: 20000 });
 }
 
+// Software-GL frames can be ~200 ms apart, so a whole jump may span three frames; upward speed proves takeoff.
+function tookOff(base) {
+  const walker = window.CampusMap.debugWalkState();
+  return window.CampusMap.debugSnapshot().playerY > base + 0.2 || walker.vy > 1;
+}
+
 function boxGap(a, b) {
   if (!a || !b) return 0;
   const dx = Math.max(0, Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width)));
@@ -171,7 +177,7 @@ test("first and third person share one walker and space jumps", async ({ page })
   expect((await page.evaluate(() => window.CampusMap.debugSnapshot())).avatarVisible).toBe(true);
   const groundY = (await page.evaluate(() => window.CampusMap.debugSnapshot())).playerY;
   await page.keyboard.press("Space");
-  await page.waitForFunction((base) => window.CampusMap.debugSnapshot().playerY > base + 0.2, groundY, { timeout: 4000 });
+  await page.waitForFunction(tookOff, groundY, { timeout: 4000 });
   await page.waitForFunction(() => window.CampusMap.debugSnapshot().grounded === true, null, { timeout: 6000 });
   const landed = await page.evaluate(() => window.CampusMap.debugSnapshot());
   expect(Math.abs(landed.playerY - groundY)).toBeLessThan(0.8);
@@ -456,6 +462,67 @@ test("a desktop canvas click locks the mouse and Esc releases it without leaving
   expect(errors).toEqual([]);
 });
 
+test("held movement keys release when focus leaves the walker", async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = track(page);
+  await silenceAi(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await openMap(page);
+  const walkBtn = page.locator(".map-toolbar [data-map-action='walk']");
+  await walkBtn.click();
+  await expect(walkBtn).toHaveText("结束行走");
+  const state = () => page.evaluate(() => window.CampusMap.debugWalkState());
+  const spot = () => page.evaluate(() => {
+    const camera = window.CampusMap.debugSnapshot().camera;
+    return { x: camera.x, z: camera.z };
+  });
+  const still = async () => {
+    const a = await spot();
+    await page.waitForTimeout(500);
+    const b = await spot();
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  };
+
+  expect(await page.evaluate(() => document.activeElement && document.activeElement.dataset.mapAction)).not.toBe("walk");
+  await walkBtn.evaluate((el) => el.focus());
+  const start = await spot();
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(500);
+  expect((await state()).held).toEqual(["forward"]);
+  const walked = await spot();
+  expect(Math.hypot(walked.x - start.x, walked.z - start.z)).toBeGreaterThan(0.5);
+
+  await page.locator(".map-toolbar [data-map-action='labels']").evaluate((el) => el.focus());
+  await page.keyboard.up("KeyW");
+  expect((await state()).held).toEqual([]);
+  expect(await still()).toBeLessThan(0.05);
+
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { document.hasFocus = () => false; });
+  await expect.poll(async () => (await state()).held).toEqual([]);
+  expect(await still()).toBeLessThan(0.05);
+  await page.evaluate(() => { delete document.hasFocus; });
+  await page.keyboard.up("KeyW");
+
+  await page.keyboard.down("KeyW");
+  await page.keyboard.down("Meta");
+  expect((await state()).held).toEqual([]);
+  await page.keyboard.up("Meta");
+  await page.keyboard.up("KeyW");
+  expect(await still()).toBeLessThan(0.05);
+
+  await page.keyboard.down("KeyD");
+  await page.waitForTimeout(150);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  expect((await state()).held).toEqual([]);
+  await page.keyboard.up("KeyD");
+  expect(await still()).toBeLessThan(0.05);
+  expect(errors).toEqual([]);
+});
+
 test("a coarse pointer that becomes fine locks on the next canvas click", async ({ page }) => {
   test.setTimeout(120000);
   await silenceAi(page);
@@ -528,8 +595,6 @@ test("a scene click takes Space for jump and a focused button keeps Space", asyn
   const y0 = await page.evaluate(() => window.CampusMap.debugSnapshot().playerY);
   const label = await view.innerText();
   await page.keyboard.press("Space");
-  await page.waitForTimeout(180);
-  const y1 = await page.evaluate(() => window.CampusMap.debugSnapshot().playerY);
-  expect(y1).toBeGreaterThan(y0 + 0.2);
+  await page.waitForFunction(tookOff, y0, { timeout: 4000 });
   expect(await view.innerText()).toBe(label);
 });

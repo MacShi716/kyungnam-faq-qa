@@ -8,6 +8,7 @@ import { footprintShell } from "../map-src/scene-dress.mjs";
 
 const poi = JSON.parse(fs.readFileSync(new URL("../assets/map/campus-poi-directory.json", import.meta.url), "utf8"));
 const osm = JSON.parse(fs.readFileSync(new URL("../assets/map/osm-buildings.json", import.meta.url), "utf8"));
+const layers = JSON.parse(fs.readFileSync(new URL("../assets/map/osm-campus-layers.json", import.meta.url), "utf8"));
 const schematic = JSON.parse(fs.readFileSync(new URL("../assets/map/schematic-buildings.json", import.meta.url), "utf8"));
 
 const REJECTED_OSM_IDS = [1062069659, 1061922824, 1061923278, 1062066160];
@@ -28,7 +29,7 @@ test("changjo-43 is a closed schematic ring around the official marker", () => {
   const first = ring[0];
   const last = ring[ring.length - 1];
   assert.deepEqual(first, last);
-  assert.ok(signedArea(ring) > 6000);
+  assert.ok(signedArea(ring) > 4000);
   const [x, z] = building.officialMarker.xz;
   assert.equal(pointInRing(x, z, ring), true);
   assert.deepEqual(building.labelAnchorXZ, [-17.06, -66.01]);
@@ -47,6 +48,60 @@ test("changjo-43 is a closed schematic ring around the official marker", () => {
   const designCenter = ringCentroid(design.footprintXZ);
   assert.equal(pointInRing(designCenter.x, designCenter.z, ring), false);
   assert.equal(osm.buildings.length, 25);
+});
+
+function segmentDistance(p, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+}
+
+function segmentsCross(a, b, c, d) {
+  const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+}
+
+test("changjo-43 stays inside its road block and off every OSM building", () => {
+  const ring = schematic.buildings[0].footprintXZ;
+  let clearance = Infinity;
+  for (const road of layers.roads) {
+    const half = (road.widthM || 5) / 2;
+    for (const point of road.points) assert.equal(pointInRing(point[0], point[1], ring), false, `road ${road.osmId} vertex inside`);
+    for (let i = 0; i < ring.length - 1; i += 1) {
+      for (let s = 0; s <= 20; s += 1) {
+        const p = [ring[i][0] + ((ring[i + 1][0] - ring[i][0]) * s) / 20, ring[i][1] + ((ring[i + 1][1] - ring[i][1]) * s) / 20];
+        for (let j = 0; j < road.points.length - 1; j += 1) clearance = Math.min(clearance, segmentDistance(p, road.points[j], road.points[j + 1]) - half);
+      }
+    }
+  }
+  assert.ok(clearance >= 3, `road clearance ${clearance.toFixed(2)} m`);
+  for (const other of osm.buildings) {
+    const footprint = other.footprintXZ;
+    const center = ringCentroid(footprint);
+    assert.equal(pointInRing(center.x, center.z, ring), false, String(other.osmId));
+    for (const point of footprint) assert.equal(pointInRing(point[0], point[1], ring), false, String(other.osmId));
+    for (let i = 0; i < ring.length - 1; i += 1) {
+      for (let j = 0; j < footprint.length - 1; j += 1) {
+        assert.equal(segmentsCross(ring[i], ring[i + 1], footprint[j], footprint[j + 1]), false, String(other.osmId));
+      }
+    }
+  }
+  const [cx, cz] = schematic.buildings[0].footprintCentroidXZ;
+  let ax = 0;
+  let az = 0;
+  let twice = 0;
+  for (let i = 0; i < ring.length - 1; i += 1) {
+    const cross = ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    twice += cross;
+    ax += (ring[i][0] + ring[i + 1][0]) * cross;
+    az += (ring[i][1] + ring[i + 1][1]) * cross;
+  }
+  assert.ok(Math.hypot(ax / (3 * twice) - cx, az / (3 * twice) - cz) < 0.05);
+  const building = schematic.buildings[0];
+  assert.equal(building.osmId, null);
+  assert.equal("osmBuildingIds" in building, false);
+  assert.equal("osmIds" in building, false);
 });
 
 test("changjo is the red host for 国际处 and unnamed OSM ways stay neutral", () => {

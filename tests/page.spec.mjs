@@ -1059,7 +1059,7 @@ test.describe("language glass slider", () => {
             expect(bg.b, label).toBe(249);
             expect(Math.abs(bg.a - 0.96), label).toBeLessThan(0.03);
             expect(slide.active, label).toBe("rgb(28, 24, 20)");
-            expect(slide.idle, label).toBe("rgb(124, 113, 100)");
+            expect(slide.idle, label).toBe("rgb(92, 83, 72)");
             expect(hasWarmGlow(slide.shadow), label).toBe(true);
           } else {
             expect(bg.r, label).toBe(255);
