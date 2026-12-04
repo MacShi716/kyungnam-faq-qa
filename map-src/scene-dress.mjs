@@ -1,7 +1,7 @@
 /** Photoreal campus meshes. Browser only: canvas textures, no network, no external HDR. */
 
 import * as THREE from "three";
-import { buildingKind, materialSet, skyStop, terrainColor, wallPaint } from "./colors.mjs";
+import { buildingKind, materialSet, roofPaint, skyStop, terrainColor, wallPaint } from "./colors.mjs";
 import {
   ARCHETYPE_COLOR,
   VISUAL_COLS,
@@ -1217,13 +1217,12 @@ export function paintRealisticBuildings(shell) {
     }
     if (record.mass && record.mass.material && record.mass.material.color) record.mass.material.color.setHex(massHex);
     if (record.skirt && record.skirt.material && record.skirt.material.color) record.skirt.material.color.setHex(skirtHex);
+    const roofHex = roofPaint(record.osmId, shell.theme);
     if (record.archetype !== "crimson" && record.roof && record.roof.material && record.roof.material.color) {
-      const roofHex = record.osmId === 1062064821 ? (dark ? 0x4a3028 : 0x7a5348) : (dark ? 0x4a5854 : 0x7d8c86);
       record.roof.material.color.setHex(roofHex);
     }
     if (record.archetype !== "crimson" && record.gravel && record.gravel.material && record.gravel.material.color) {
-      const gravelHex = record.osmId === 1062064821 ? (dark ? 0x4a3028 : 0x7a5348) : (dark ? 0x4a5854 : 0x7d8c86);
-      record.gravel.material.color.setHex(gravelHex);
+      record.gravel.material.color.setHex(roofHex);
     }
     if (record.edge) {
       record.edge.material.opacity = record.archetype === "crimson"

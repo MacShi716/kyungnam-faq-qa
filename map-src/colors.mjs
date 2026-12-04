@@ -68,6 +68,38 @@ const CAST_ROLES = ["terrain", "building", "foundation", "road", "shoulder"];
 export const MAIN_HALL_ID = 1062064821;
 export const DESIGN_HALL_ID = 1062073167;
 
+/**
+ * Halls whose official campus-tour photos show red-brown brick: 제1공학관, 제1경영관 outline,
+ * 문무관, 제2공학관, 건강과학관, and the two 한마생활관 dorms. Other halls photograph white or
+ * cream with green-painted flat roofs.
+ */
+export const BRICK_HALL_IDS = Object.freeze([
+  1062065374,
+  1061922824,
+  1062066249,
+  1062071979,
+  1062070428,
+  1061923876,
+  1061923944,
+]);
+const BRICK_HALLS = new Set(BRICK_HALL_IDS);
+
+const BRICK = Object.freeze({
+  light: { mass: 0xb27662, skirt: 0x84564a, roof: 0x7d8c86 },
+  dark: { mass: 0x6a463c, skirt: 0x45302a, roof: 0x4a5854 },
+});
+const GREEN_ROOF = Object.freeze({ light: 0x6f9479, dark: 0x3d5546 });
+
+export function isBrickHall(osmId) {
+  return BRICK_HALLS.has(Number(osmId));
+}
+
+/** Flat-roof color for a non-red building: brick halls keep a grey deck, white halls a green one. */
+export function roofPaint(osmId, theme) {
+  const mode = theme === "dark" ? "dark" : "light";
+  return isBrickHall(osmId) ? BRICK[mode].roof : GREEN_ROOF[mode];
+}
+
 /** Natural campus at tint 0. Cool and warm are the extra casts, not the default. */
 const NATURAL = Object.freeze({
   light: { terrain: 0x6b8f5a, building: 0xd5d2cb, foundation: 0xb8b3ab, road: 0x5c6670, shoulder: 0xb4b8b0 },
@@ -128,8 +160,9 @@ export function wallPaint(osmId, archetype, tint, theme) {
   if (archetype === "crimson" || osmId === DESIGN_HALL_ID || String(osmId) === CHANGJO_SCHEMATIC_ID) {
     return { mass: 0xc92a2a, skirt: 0x9b1c1c, tinted: false };
   }
-  if (osmId === MAIN_HALL_ID) {
-    return { mass: dark ? 0x5a322c : 0x9a5346, skirt: dark ? 0x3e2420 : 0x7a4038, tinted: false };
+  if (isBrickHall(osmId)) {
+    const brick = BRICK[dark ? "dark" : "light"];
+    return { mass: brick.mass, skirt: brick.skirt, tinted: false };
   }
   const cast = materialSet(tint, theme);
   return { mass: cast.building, skirt: cast.foundation, tinted: true };

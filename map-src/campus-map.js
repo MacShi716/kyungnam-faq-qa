@@ -4,6 +4,7 @@ import {
   CHANGJO_SCHEMATIC_ID,
   RED_OSM_ID,
   clampTint,
+  isBrickHall,
   lightRig,
   materialSet,
   settleTint,
@@ -2895,7 +2896,7 @@ export function debugCast() {
   const cast = materialSet(session.tint || 0, session.theme);
   const hex = (n) => n.toString(16).padStart(6, "0");
   const live = (mesh) => (mesh && mesh.material && mesh.material.color ? mesh.material.color.getHexString() : "");
-  const plain = session.buildings.find((record) => record.archetype !== "crimson" && record.osmId !== 1062064821);
+  const plain = session.buildings.find((record) => record.archetype !== "crimson" && !isBrickHall(record.osmId));
   const red = session.buildings.find((record) => record.archetype === "crimson");
   return {
     tint: session.tint || 0,
