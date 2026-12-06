@@ -4,6 +4,7 @@ import {
   CHANGJO_SCHEMATIC_ID,
   RED_OSM_ID,
   clampTint,
+  isBrickHall,
   lightRig,
   materialSet,
   settleTint,
@@ -64,6 +65,7 @@ import {
   turnPlayer,
 } from "./player.mjs";
 import { applyAvatarLook, buildAvatar, poseAvatar } from "./avatar.mjs";
+import { gridMeshHeight } from "./dressing.mjs";
 import {
   avatarKind,
   accountActionVisibility,
@@ -506,14 +508,32 @@ function favId(entry) {
 function probeWebGL2() {
   try {
     const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2");
-    if (!gl) return false;
+    let gl = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    let software = !gl;
+    gl = gl || canvas.getContext("webgl2");
+    if (!gl) return { ok: false, software: false };
+    const debug = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(name || ""))) software = true;
     const lose = gl.getExtension("WEBGL_lose_context");
     if (lose) lose.loseContext();
-    return true;
+    return { ok: true, software };
   } catch (e) {
-    return false;
+    return { ok: false, software: false };
   }
+}
+
+function nextPaint() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    requestAnimationFrame(() => setTimeout(finish, 0));
+    setTimeout(finish, 120);
+  });
 }
 
 function bind(shell, target, type, fn, opts) {
@@ -1035,7 +1055,11 @@ function paintChrome(shell) {
       else if (action === "zoom-out") zoomBy(1.22);
       else if (action === "reset") frameCampus();
       else if (action === "north") faceNorth();
-      else if (action === "walk") toggleWalk();
+      else if (action === "walk") {
+        toggleWalk();
+        // A pointer-started walk hands Space to the jump; keyboard activation keeps focus on the button.
+        if (event.detail > 0 && session.walk && session.walk.active && document.activeElement === node) node.blur();
+      }
       else if (action === "full") toggleFull();
       else if (action === "directory") {
         session.root.classList.toggle("dir-collapsed");
@@ -1877,24 +1901,21 @@ function paintWalkUi(shell) {
 }
 
 function buildingRings(shell) {
-  return shell.buildings.map((record) => record.building.footprintXZ);
+  if (!shell.footprintRings || shell.footprintRings.length !== shell.buildings.length) {
+    shell.footprintRings = shell.buildings.map((record) => record.building.footprintXZ);
+  }
+  return shell.footprintRings;
 }
 
 const BODY_RADIUS_M = 0.42;
-let groundRay = null;
 
 function surfaceY(shell, x, z) {
   const smooth = shell && typeof shell.sampleHeight === "function"
     ? shell.sampleHeight(x, z)
     : sampleTerrainY(shell.terrain, x, z);
-  if (!shell || !shell.terrainMesh) return smooth;
-  if (!groundRay) groundRay = new THREE.Raycaster();
-  groundRay.set(new THREE.Vector3(x, smooth + 80, z), new THREE.Vector3(0, -1, 0));
-  groundRay.near = 0;
-  groundRay.far = 200;
-  const hits = groundRay.intersectObject(shell.terrainMesh, false);
-  if (!hits.length) return smooth;
-  return Math.max(smooth, hits[0].point.y);
+  if (!shell || !shell.terrainGrid) return smooth;
+  const drawn = gridMeshHeight(shell.terrainGrid, x, z);
+  return drawn == null ? smooth : Math.max(smooth, drawn);
 }
 
 function roofY(record) {
@@ -2068,6 +2089,32 @@ function exitWalk(shell) {
   poke();
 }
 
+const WALK_ENTRY_VIEW_M = 12;
+
+function wallAhead(shell, x, z, yaw) {
+  const rings = buildingRings(shell);
+  const ax = Math.sin(yaw);
+  const az = -Math.cos(yaw);
+  for (let d = 2; d <= WALK_ENTRY_VIEW_M; d += 2) {
+    if (footprintBlocked(x + ax * d, z + az * d, rings, 0)) return true;
+  }
+  return false;
+}
+
+/** Steps an overview walk entry back along the view until the first metres ahead are open. */
+function backOffWall(shell, x, z, yaw) {
+  if (!wallAhead(shell, x, z, yaw)) return { x, z };
+  const ax = Math.sin(yaw);
+  const az = -Math.cos(yaw);
+  for (let back = 3; back <= 30; back += 3) {
+    const px = x - ax * back;
+    const pz = z - az * back;
+    if (walkBlocked(shell, px, pz)) continue;
+    if (!wallAhead(shell, px, pz, yaw)) return { x: px, z: pz };
+  }
+  return { x, z };
+}
+
 function toggleWalk() {
   const shell = session;
   if (!shell || !shell.camera || !shell.terrain || !shell.controls) return;
@@ -2093,7 +2140,8 @@ function toggleWalk() {
       x = cleared.x;
       z = cleared.z;
     }
-    startWalk(shell, x, z, yaw, level, null);
+    const opened = backOffWall(shell, x, z, yaw);
+    startWalk(shell, opened.x, opened.z, yaw, level, null);
     return;
   }
   const look = { x: Math.sin(yaw), z: -Math.cos(yaw) };
@@ -2146,6 +2194,10 @@ function toggleView() {
 function stepWalk(shell) {
   const walk = shell.walk;
   if (!walk || !walk.active) return false;
+  if ((walk.held.size || walk.sprint) && !documentFocused()) {
+    walk.held.clear();
+    walk.sprint = false;
+  }
   const now = performance.now();
   const prev = walk.t || now;
   walk.t = now;
@@ -2176,6 +2228,14 @@ function stepWalk(shell) {
   return travelled > 0 || walk.held.size > 0 || !!(stickAxis && stickAxis.power > 0) || !walk.grounded;
 }
 
+function documentFocused() {
+  try {
+    return typeof document.hasFocus !== "function" || document.hasFocus();
+  } catch (e) {
+    return true;
+  }
+}
+
 function queueJump(walk) {
   if (!walk || !walk.active) return;
   walk.jumpQueued = true;
@@ -2187,12 +2247,29 @@ function uiOwnsKey(event) {
   const el = event.target;
   if (!el || !el.tagName) return false;
   const tag = el.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return true;
-  return !!el.isContentEditable;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (el.isContentEditable) return true;
+  // Buttons and links keep their own activation keys; movement keys still reach the walker.
+  if (tag === "BUTTON" || tag === "A") return event.code === "Space" || event.code === "Enter" || event.code === "NumpadEnter";
+  return false;
 }
 
 function onWalkKey(event, down) {
   if (!session || !session.walk) return;
+  if (down && (event.metaKey || event.ctrlKey || event.altKey)) {
+    releaseWalkPointers();
+    return;
+  }
+  if (!down && (event.key === "Meta" || event.key === "OS")) {
+    // macOS drops keyup for keys released while Meta is held.
+    releaseWalkPointers();
+    return;
+  }
+  if (!down) {
+    const action = WALK_KEYS[event.code];
+    if (action && session.walk.held.has(action)) holdWalk(action, false);
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") session.walk.sprint = false;
+  }
   if (uiOwnsKey(event)) return;
   const walk = session.walk;
   if (event.code === "Space") {
@@ -2452,7 +2529,7 @@ function resize() {
   const box = shell.canvas.getBoundingClientRect();
   const w = Math.max(1, Math.round(box.width) || shell.stage.clientWidth);
   const h = Math.max(1, Math.round(box.height) || shell.stage.clientHeight);
-  shell.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  shell.renderer.setPixelRatio(maxPixelRatio(shell));
   shell.renderer.setSize(w, h, false);
   shell.camera.aspect = w / h;
   shell.camera.updateProjectionMatrix();
@@ -2682,11 +2759,16 @@ function applyThemeMaterials() {
   poke();
 }
 
+function maxPixelRatio(shell) {
+  const cap = Math.min(window.devicePixelRatio || 1, 1.5);
+  return shell && shell.softwareGL ? cap * 0.7 : cap;
+}
+
 function makeRenderer(shell) {
   const narrow = (shell.stage.clientWidth || window.innerWidth || 1280) < 420;
   const options = {
     canvas: shell.canvas,
-    antialias: !narrow,
+    antialias: !narrow && !shell.softwareGL,
     alpha: false,
     powerPreference: narrow ? "default" : "high-performance",
     preserveDrawingBuffer: true,
@@ -2707,9 +2789,12 @@ function makeRenderer(shell) {
 
 function buildScene(shell) {
   const renderer = makeRenderer(shell);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(maxPixelRatio(shell));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Sun and shadow casters never move (the avatar does not cast), so draw the shadow map once.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -2838,7 +2923,7 @@ export function debugCast() {
   const cast = materialSet(session.tint || 0, session.theme);
   const hex = (n) => n.toString(16).padStart(6, "0");
   const live = (mesh) => (mesh && mesh.material && mesh.material.color ? mesh.material.color.getHexString() : "");
-  const plain = session.buildings.find((record) => record.archetype !== "crimson" && record.osmId !== 1062064821);
+  const plain = session.buildings.find((record) => record.archetype !== "crimson" && !isBrickHall(record.osmId));
   const red = session.buildings.find((record) => record.archetype === "crimson");
   return {
     tint: session.tint || 0,
@@ -2883,6 +2968,12 @@ export function debugSnapshot() {
     clear: session.renderer ? session.renderer.getClearColor(new THREE.Color()).getHexString() : "",
     toneMapping: session.renderer && session.renderer.toneMapping === THREE.ACESFilmicToneMapping ? "ACESFilmic" : "",
     logDepth: !!(session.renderer && session.renderer.capabilities && session.renderer.capabilities.logarithmicDepthBuffer),
+    pixelRatio: session.renderer ? session.renderer.getPixelRatio() : 0,
+    softwareGL: !!session.softwareGL,
+    shadowAutoUpdate: !!(session.renderer && session.renderer.shadowMap.autoUpdate),
+    shadowMapSize: session.sun ? session.sun.shadow.mapSize.x : 0,
+    hillTextureSize: session.terrainMesh && session.terrainMesh.material.map ? session.terrainMesh.material.map.image.width : 0,
+    avatarCastsShadow: !!(session.avatar && session.avatar.group && session.avatar.group.getObjectsByProperty("castShadow", true).length),
     fog: session.scene && session.scene.fog ? session.scene.fog.density : 0,
     trees: session.treeCount || 0,
     roads: session.layerStats ? session.layerStats.roads : 0,
@@ -3575,6 +3666,8 @@ export async function open(opts) {
   }, true);
   bind(shell, window, "resize", resize);
   bind(shell, window, "blur", releaseWalkPointers);
+  bind(shell, window, "pagehide", releaseWalkPointers);
+  bind(shell, window, "contextmenu", releaseWalkPointers, true);
   bind(shell, document, "visibilitychange", () => {
     if (document.visibilityState !== "visible") releaseWalkPointers();
   });
@@ -3602,11 +3695,16 @@ export async function open(opts) {
     shell.byOsm = indexEntries(poi);
     renderDirectory();
     paintIntl(shell);
-    if (!probeWebGL2()) {
+    const gpu = probeWebGL2();
+    shell.softwareGL = gpu.software;
+    if (!gpu.ok) {
       showFallback(shell, "no-webgl2");
       if (opts.faqId) focusFaq(opts.faqId);
       return;
     }
+    // buildScene blocks the main thread for a while; let the modal and its loading line paint first.
+    await nextPaint();
+    if (gen !== bootGen || session !== shell) return;
     try {
       buildScene(shell);
     } catch (err) {

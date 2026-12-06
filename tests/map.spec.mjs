@@ -230,9 +230,12 @@ test("building, FAQ, directory, favorites, theme, and language stay in sync", as
   await page.locator(".map-filters").getByRole("button", { name: "收藏" }).click();
   await expect(page.locator(".map-list")).toContainText("本馆");
   await page.locator(".map-clear").click();
+  await expect(page.locator(".map-fav-confirm")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("campus_map_favorites"))).toBe('["faq:F49"]');
+  await page.locator(".map-fav-confirm").getByRole("button", { name: "确认" }).click();
   await expect.poll(() => page.evaluate(() => {
     try { return localStorage.getItem("campus_map_favorites"); } catch (e) { return "throw"; }
-  })).toBe(null);
+  })).toBe("[]");
   await expect(page.locator(".map-privacy")).toContainText("请勿输入学号、手机号等个人信息");
   await expect(page.locator(".map-storage")).toContainText("仅保存在本机浏览器，公用设备请清空");
 

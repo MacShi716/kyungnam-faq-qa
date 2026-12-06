@@ -34,108 +34,93 @@
       ],
       "labelAnchorBasis": "official campus-tour Kakao marker (rooftop garden on #43), not the polygon centroid",
       "footprintCentroidXZ": [
-        -8.53,
-        -63.65
+        -12.57,
+        -83.4
       ],
       "footprintXZ": [
         [
-          -45.06,
-          -130.01
+          -40,
+          -63
         ],
         [
-          -39.06,
-          -140.01
+          -44,
+          -72
         ],
         [
-          -13.06,
-          -140.01
+          -45,
+          -82
         ],
         [
-          -9.06,
-          -128.01
+          -43,
+          -104
         ],
         [
-          -9.06,
-          -88.01
+          -40,
+          -124
         ],
         [
-          2.94,
-          -82.01
+          -35,
+          -131
         ],
         [
-          14.94,
-          -70.01
+          -24,
+          -138
         ],
         [
-          18.94,
-          -56.01
+          2,
+          -146
         ],
         [
-          24.94,
-          -42.01
+          7,
+          -136
         ],
         [
-          34.94,
-          -30.01
+          4,
+          -112
         ],
         [
-          40.94,
-          -14.01
+          3,
+          -96
         ],
         [
-          38.94,
-          1.99
+          6,
+          -80
         ],
         [
-          22.94,
-          11.99
+          12,
+          -64
         ],
         [
-          8.94,
-          3.99
+          22,
+          -46
         ],
         [
-          -1.06,
-          -12.01
+          24,
+          -36
         ],
         [
-          -13.06,
-          -26.01
+          20,
+          -27
         ],
         [
-          -25.06,
-          -40.01
+          12,
+          -21
         ],
         [
-          -35.06,
-          -48.01
+          3,
+          -21
         ],
         [
-          -43.06,
-          -60.01
-        ],
-        [
-          -45.06,
-          -82.01
-        ],
-        [
-          -47.06,
-          -106.01
-        ],
-        [
-          -47.06,
-          -120.01
-        ],
-        [
-          -45.06,
-          -130.01
+          -40,
+          -63
         ]
       ],
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
         "https://www.kyungnam.ac.kr/campusTour/ko/view.do?selArtcl=48"
       ],
-      "evidence": "Official 2026 map #43, the large terraced building between 제1경영관 (#25) and 한마미래관 (#29). The official Kakao marker sits inside this ring. No OSM way is named 창조관. Not used as an id: unnamed way 1062069659 (about 123 m from 창조관 and about 11 m from 국제어학관), 1061922824 (제1경영관), 1061923278 (old museum outline near 한마관; the museum stays on 한마미래관), 1062066160 (체육관), and park 1035936806 (leisure=park, not a building). The footprint is a schematic trace of that terraced roof."
+      "evidence": "Official 2026 map #43, the large terraced building between 제1경영관 (#25) and 한마미래관 (#29). The official Kakao marker sits inside this ring. No OSM way is named 창조관. Not used as an id: unnamed way 1062069659 (about 123 m from 창조관 and about 11 m from 국제어학관), 1061922824 (제1경영관), 1061923278 (old museum outline near 한마관; the museum stays on 한마미래관), 1062066160 (체육관), and park 1035936806 (leisure=park, not a building). The footprint is a schematic trace of that terraced roof.",
+      "footprintBasis": "Schematic trace inside the block bounded by OSM roads 383421201 (west), the diagonal campus road (south-east), 1064496247 (east) and the northern loop; every edge keeps at least 3.5 m from the drawn road edge, and no OSM building vertex or centroid falls inside. Shape follows the official 2026 map #43 terraced roof (uphill skylight strip, rounded south-west wall) as a stylized, non-north-up drawing, so it is not survey-grade."
     }
   ]
 }

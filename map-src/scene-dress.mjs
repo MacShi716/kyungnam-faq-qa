@@ -1,7 +1,7 @@
 /** Photoreal campus meshes. Browser only: canvas textures, no network, no external HDR. */
 
 import * as THREE from "three";
-import { buildingKind, materialSet, skyStop, terrainColor, wallPaint } from "./colors.mjs";
+import { buildingKind, materialSet, roofPaint, skyStop, terrainColor, wallPaint } from "./colors.mjs";
 import {
   ARCHETYPE_COLOR,
   VISUAL_COLS,
@@ -79,63 +79,77 @@ function mix(a, b, t) {
   return a + (b - a) * t;
 }
 
-function paintHillAlbedo(sample, bounds, woods) {
-  const size = 1024;
+export const HILL_TEXTURE_SIZE = 512;
+
+/** Rasterize wood rings once; pixel (px, py) samples the same world point as the hill painters. */
+function paintWoodMask(size, bounds, woods) {
+  const mask = new Uint8Array(size * size);
+  if (!woods || !woods.length) return mask;
   const { x0, x1, z0, z1 } = bounds;
-  const rings = woods || [];
-  return fillImage(size, (data) => {
-    for (let py = 0; py < size; py++) {
-      const v = 1 - (py + 0.5) / size;
-      const z = z0 + v * (z1 - z0);
-      for (let px = 0; px < size; px++) {
-        const u = (px + 0.5) / size;
-        const x = x0 + u * (x1 - x0);
-        const slope = slopeDegrees(sample, x, z);
-        const n = noise(x * 0.045, z * 0.045);
-        const grain = noise(x * 0.22, z * 0.22);
-        const rock = Math.min(1, Math.max(0, (slope - 18) / 24));
-        const inWood = rings.some((ring) => pointInRing(x, z, ring));
-        const base = inWood ? 188 : 248;
-        let r;
-        let g;
-        let b;
-        const shade = Math.max(0, Math.min(255, base + (n - 0.5) * 10 - rock * 16 + (grain - 0.5) * 6));
-        r = shade;
-        g = shade;
-        b = shade;
-        const o = (py * size + px) * 4;
-        data[o] = r;
-        data[o + 1] = g;
-        data[o + 2] = b;
-        data[o + 3] = 255;
-      }
-    }
-  });
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff";
+  for (const ring of woods) {
+    if (!ring || ring.length < 3) continue;
+    ctx.beginPath();
+    ring.forEach(([x, z], k) => {
+      const cx = ((x - x0) / (x1 - x0)) * size;
+      const cy = (1 - (z - z0) / (z1 - z0)) * size;
+      if (k === 0) ctx.moveTo(cx, cy);
+      else ctx.lineTo(cx, cy);
+    });
+    ctx.closePath();
+    ctx.fill("evenodd");
+  }
+  const rgba = ctx.getImageData(0, 0, size, size).data;
+  for (let i = 0; i < mask.length; i++) mask[i] = rgba[i * 4 + 3] >= 128 ? 1 : 0;
+  return mask;
 }
 
-function paintHillAux(sample, bounds, mode) {
-  const size = 512;
+/** One pass: greyscale albedo canvas, and an aux canvas with bump in R and roughness in G. */
+function paintHillMaps(sample, bounds, woods) {
+  const size = HILL_TEXTURE_SIZE;
   const { x0, x1, z0, z1 } = bounds;
-  return fillImage(size, (data) => {
-    for (let py = 0; py < size; py++) {
-      const v = 1 - (py + 0.5) / size;
-      const z = z0 + v * (z1 - z0);
-      for (let px = 0; px < size; px++) {
-        const u = (px + 0.5) / size;
-        const x = x0 + u * (x1 - x0);
-        const slope = slopeDegrees(sample, x, z);
-        const grain = noise(x * 0.35, z * 0.35);
-        const value = mode === "rough"
-          ? 168 + Math.min(60, slope * 1.4) + grain * 18
-          : 118 + grain * 90 + Math.min(40, slope);
-        const o = (py * size + px) * 4;
-        data[o] = value;
-        data[o + 1] = value;
-        data[o + 2] = value;
-        data[o + 3] = 255;
-      }
+  const wood = paintWoodMask(size, bounds, woods);
+  const albedo = document.createElement("canvas");
+  const aux = document.createElement("canvas");
+  for (const canvas of [albedo, aux]) {
+    canvas.width = size;
+    canvas.height = size;
+  }
+  const albedoCtx = albedo.getContext("2d");
+  const auxCtx = aux.getContext("2d");
+  const albedoImg = albedoCtx.createImageData(size, size);
+  const auxImg = auxCtx.createImageData(size, size);
+  const a = albedoImg.data;
+  const m = auxImg.data;
+  for (let py = 0; py < size; py++) {
+    const z = z0 + (1 - (py + 0.5) / size) * (z1 - z0);
+    for (let px = 0; px < size; px++) {
+      const x = x0 + ((px + 0.5) / size) * (x1 - x0);
+      const slope = slopeDegrees(sample, x, z);
+      const n = noise(x * 0.045, z * 0.045);
+      const grain = noise(x * 0.22, z * 0.22);
+      const fine = noise(x * 0.35, z * 0.35);
+      const rock = Math.min(1, Math.max(0, (slope - 18) / 24));
+      const base = wood[py * size + px] ? 188 : 248;
+      const shade = Math.max(0, Math.min(255, base + (n - 0.5) * 10 - rock * 16 + (grain - 0.5) * 6));
+      const o = (py * size + px) * 4;
+      a[o] = shade;
+      a[o + 1] = shade;
+      a[o + 2] = shade;
+      a[o + 3] = 255;
+      m[o] = 118 + fine * 90 + Math.min(40, slope);
+      m[o + 1] = 168 + Math.min(60, slope * 1.4) + fine * 18;
+      m[o + 2] = 0;
+      m[o + 3] = 255;
     }
-  });
+  }
+  albedoCtx.putImageData(albedoImg, 0, 0);
+  auxCtx.putImageData(auxImg, 0, 0);
+  return { albedo, aux };
 }
 
 function paintBay(kind) {
@@ -326,12 +340,14 @@ export function installAtmosphere(shell) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.needsUpdate = true;
   const wide = (shell.stage.clientWidth || window.innerWidth || 1280) >= 800;
   const sun = shell.sun;
   sun.castShadow = true;
   const small = (shell.stage.clientWidth || window.innerWidth || 1280) < 420;
-  sun.shadow.mapSize.set(small ? 512 : wide ? 2048 : 1024, small ? 512 : wide ? 2048 : 1024);
+  const shadowSize = small ? 512 : wide ? 2048 : 1024;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.bias = -0.00018;
   sun.shadow.normalBias = 0.035;
   sun.shadow.camera.near = 20;
@@ -666,16 +682,15 @@ export function buildRealisticTerrain(shell) {
   geo.computeVertexNormals();
   const bounds = { x0: grid.x0, x1: grid.x1, z0: grid.z0, z1: grid.z1 };
   const woodRings = ((shell.layers && shell.layers.woods) || []).map((wood) => wood.points);
-  const hill = paintHillAlbedo(sample, bounds, woodRings);
-  const lightMap = trackOwned(shell, canvasTexture(hill, THREE.SRGBColorSpace, 1, 1));
-  const darkMap = trackOwned(shell, canvasTexture(hill, THREE.SRGBColorSpace, 1, 1));
-  const roughMap = trackOwned(shell, canvasTexture(paintHillAux(sample, bounds, "rough"), THREE.NoColorSpace, 1, 1));
-  const bumpMap = trackOwned(shell, canvasTexture(paintHillAux(sample, bounds, "bump"), THREE.NoColorSpace, 1, 1));
-  shell.terrainMaps = { light: lightMap, dark: darkMap };
+  const painted = paintHillMaps(sample, bounds, woodRings);
+  const hill = trackOwned(shell, canvasTexture(painted.albedo, THREE.SRGBColorSpace, 1, 1));
+  // roughnessMap reads G, bumpMap reads R.
+  const aux = trackOwned(shell, canvasTexture(painted.aux, THREE.NoColorSpace, 1, 1));
+  shell.terrainMaps = { light: hill, dark: hill };
   const mat = new THREE.MeshStandardMaterial({
-    map: shell.theme === "dark" ? darkMap : lightMap,
-    roughnessMap: roughMap,
-    bumpMap,
+    map: hill,
+    roughnessMap: aux,
+    bumpMap: aux,
     bumpScale: 1.4,
     roughness: 0.94,
     metalness: 0,
@@ -685,6 +700,7 @@ export function buildRealisticTerrain(shell) {
   shell.scene.add(mesh);
   shell.terrainMesh = mesh;
   shell.terrainRange = { minY, maxY, heights: grid.heights, width: grid.width };
+  shell.terrainGrid = { heights: grid.heights, width: grid.width, rows: grid.rows, x0: grid.x0, x1: grid.x1, z0: grid.z0, z1: grid.z1 };
   shell.surfaceMaterials.push(mat);
   buildBoundary(shell, sample);
 }
@@ -1201,13 +1217,12 @@ export function paintRealisticBuildings(shell) {
     }
     if (record.mass && record.mass.material && record.mass.material.color) record.mass.material.color.setHex(massHex);
     if (record.skirt && record.skirt.material && record.skirt.material.color) record.skirt.material.color.setHex(skirtHex);
+    const roofHex = roofPaint(record.osmId, shell.theme);
     if (record.archetype !== "crimson" && record.roof && record.roof.material && record.roof.material.color) {
-      const roofHex = record.osmId === 1062064821 ? (dark ? 0x4a3028 : 0x7a5348) : (dark ? 0x4a5854 : 0x7d8c86);
       record.roof.material.color.setHex(roofHex);
     }
     if (record.archetype !== "crimson" && record.gravel && record.gravel.material && record.gravel.material.color) {
-      const gravelHex = record.osmId === 1062064821 ? (dark ? 0x4a3028 : 0x7a5348) : (dark ? 0x4a5854 : 0x7d8c86);
-      record.gravel.material.color.setHex(gravelHex);
+      record.gravel.material.color.setHex(roofHex);
     }
     if (record.edge) {
       record.edge.material.opacity = record.archetype === "crimson"
