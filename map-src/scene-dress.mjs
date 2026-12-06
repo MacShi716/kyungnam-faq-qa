@@ -1007,11 +1007,16 @@ function listedBuildings(shell) {
 }
 
 function buildTrees(shell, layers) {
-  const trees = placeTrees({
+  let trees = placeTrees({
     terrain: shell.terrain,
     buildings: listedBuildings(shell),
     layers,
   });
+  const factor = shell.qualityKnobs?.treeFactor ?? 1;
+  if (factor < 0.99) {
+    const step = Math.max(1, Math.round(1 / Math.max(0.2, factor)));
+    trees = trees.filter((_, index) => index % step === 0);
+  }
   shell.treeCount = trees.length;
   shell.treePoints = trees;
   if (!trees.length) return;

@@ -1,0 +1,189 @@
+/** Walk navigation visuals: route line, minimap, fly-to tween helpers. */
+
+import * as THREE from "three";
+import {
+  ARRIVE_RADIUS_M,
+  buildWalkGraph,
+  navLabel,
+  planWalkRoute,
+  remainingRouteM,
+} from "./nav.mjs";
+import { sampleTerrainY } from "./placement.mjs";
+
+export function ensureWalkGraph(shell) {
+  if (!shell.walkGraph && shell.layers) shell.walkGraph = buildWalkGraph(shell.layers);
+  return shell.walkGraph;
+}
+
+export function destinationForRecord(shell, record) {
+  if (!record) return null;
+  return { x: record.centroid.x, z: record.centroid.z, record };
+}
+
+export function setWalkDestination(shell, dest) {
+  if (!shell) return;
+  shell.nav = shell.nav || {};
+  if (!dest) {
+    shell.nav.dest = null;
+    shell.nav.route = null;
+    disposeRoute(shell);
+    paintNavHud(shell);
+    return;
+  }
+  shell.nav.dest = dest;
+  const graph = ensureWalkGraph(shell);
+  const fromX = shell.walk?.active ? shell.walk.x : (shell.camera?.position.x || 0);
+  const fromZ = shell.walk?.active ? shell.walk.z : (shell.camera?.position.z || 0);
+  shell.nav.route = planWalkRoute(graph, fromX, fromZ, dest.x, dest.z);
+  rebuildRouteLine(shell);
+  paintNavHud(shell);
+}
+
+function disposeRoute(shell) {
+  if (shell.navLine) {
+    shell.scene?.remove(shell.navLine);
+    shell.navLine.geometry?.dispose();
+    shell.navLine.material?.dispose();
+    shell.navLine = null;
+  }
+}
+
+export function rebuildRouteLine(shell) {
+  disposeRoute(shell);
+  if (!shell.scene || !shell.nav?.route?.points?.length) return;
+  const elevated = [];
+  const sample = (x, z) => (shell.sampleHeight ? shell.sampleHeight(x, z) : sampleTerrainY(shell.terrain, x, z));
+  for (const [x, z] of shell.nav.route.points) {
+    elevated.push(x, sample(x, z) + 0.35, z);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(elevated, 3));
+  const onNet = shell.nav.route.onNetwork;
+  const mat = new THREE.LineDashedMaterial({
+    color: onNet ? 0x2ec4b6 : 0xff8c42,
+    dashSize: onNet ? 6 : 3,
+    gapSize: onNet ? 3 : 2,
+    linewidth: 1,
+    transparent: true,
+    opacity: onNet ? 0.92 : 0.78,
+    depthTest: true,
+  });
+  const line = new THREE.Line(geom, mat);
+  line.computeLineDistances();
+  line.renderOrder = 5;
+  line.raycast = () => {};
+  if (!onNet) line.userData.fallback = true;
+  shell.scene.add(line);
+  shell.navLine = line;
+}
+
+export function updateWalkNavigation(shell) {
+  if (!shell?.walk?.active || !shell.nav?.dest) return;
+  const route = shell.nav.route;
+  if (!route) return;
+  const remain = remainingRouteM(route.points, shell.walk.x, shell.walk.z);
+  shell.nav.distanceM = remain;
+  shell.nav.arrived = remain <= ARRIVE_RADIUS_M;
+  paintNavHud(shell);
+}
+
+export function paintNavHud(shell) {
+  if (!shell.navHud) return;
+  const walk = shell.walk;
+  if (!walk?.active || !shell.nav?.dest) {
+    shell.navHud.hidden = true;
+    return;
+  }
+  shell.navHud.hidden = false;
+  const dist = shell.nav.distanceM ?? remainingRouteM(
+    shell.nav.route?.points || [[shell.walk.x, shell.walk.z]],
+    shell.walk.x,
+    shell.walk.z,
+  );
+  let text = navLabel(dist, shell.lang);
+  const fallback = shell.nav.route && !shell.nav.route.onNetwork;
+  if (fallback && shell.navFallbackLabel) text += ` · ${shell.navFallbackLabel}`;
+  shell.navHud.textContent = text;
+  shell.navHud.dataset.arrived = dist <= ARRIVE_RADIUS_M ? "true" : "false";
+  shell.navHud.dataset.fallback = fallback ? "true" : "false";
+}
+
+export function drawMinimap(shell) {
+  const canvas = shell.minimap;
+  if (!canvas || !shell.walk?.active) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(12,16,22,0.72)";
+  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  const cx = shell.walk.x;
+  const cz = shell.walk.z;
+  const span = 95;
+  const toX = (x) => ((x - cx) / span) * (w * 0.42) + w / 2;
+  const toY = (z) => ((z - cz) / span) * (h * 0.42) + h / 2;
+  if (shell.nav?.route?.points?.length > 1) {
+    ctx.strokeStyle = shell.nav.route.onNetwork ? "#2ec4b6" : "#ff8c42";
+    ctx.setLineDash(shell.nav.route.onNetwork ? [] : [4, 4]);
+    ctx.beginPath();
+    for (let i = 0; i < shell.nav.route.points.length; i++) {
+      const [x, z] = shell.nav.route.points[i];
+      const px = toX(x);
+      const py = toY(z);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (shell.nav?.dest) {
+    ctx.fillStyle = "#ffb703";
+    ctx.beginPath();
+    ctx.arc(toX(shell.nav.dest.x), toY(shell.nav.dest.z), 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#48cae4";
+  ctx.beginPath();
+  ctx.arc(w / 2, h / 2, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  const yaw = shell.walk.yaw || 0;
+  ctx.strokeStyle = "#48cae4";
+  ctx.beginPath();
+  ctx.moveTo(w / 2, h / 2);
+  ctx.lineTo(w / 2 + Math.sin(yaw) * 10, h / 2 - Math.cos(yaw) * 10);
+  ctx.stroke();
+}
+
+export function startFlyTo(shell, record) {
+  if (!shell?.camera || !shell.controls || !record) return;
+  shell.highlightUntil = performance.now() + 1800;
+  shell.selectedId = record.osmId;
+  const targetY = record.seat.baseY + 8;
+  const dist = Math.max(55, Math.min(120, Math.hypot(record.centroid.x, record.centroid.z) * 0.08 + 60));
+  const endT = new THREE.Vector3(record.centroid.x, targetY, record.centroid.z);
+  const endP = new THREE.Vector3(record.centroid.x + dist * 0.55, targetY + dist * 0.35, record.centroid.z + dist * 0.72);
+  shell.tween = {
+    t0: performance.now(),
+    dur: 720,
+    sT: shell.controls.target.clone(),
+    eT: endT,
+    sP: shell.camera.position.clone(),
+    eP: endP,
+  };
+}
+
+export function applyDayPhase(shell, phase) {
+  if (!shell?.sun || !shell?.hemi) return;
+  const p = Math.max(0, Math.min(1, Number(phase) || 0));
+  shell.dayPhase = p;
+  const day = 1 - p * 0.55;
+  shell.sun.intensity = (shell._baseSunIntensity ?? shell.sun.intensity) * day;
+  shell.hemi.intensity = (shell._baseHemiIntensity ?? shell.hemi.intensity) * (0.85 + day * 0.15);
+  if (shell.renderer) shell.renderer.toneMappingExposure = (shell.theme === "dark" ? 1.12 : 1.0) * (0.9 + day * 0.1);
+}

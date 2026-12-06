@@ -65,6 +65,19 @@ import {
   turnPlayer,
 } from "./player.mjs";
 import { applyAvatarLook, buildAvatar, poseAvatar } from "./avatar.mjs";
+import {
+  applyDayPhase,
+  destinationForRecord,
+  drawMinimap,
+  ensureWalkGraph,
+  paintNavHud,
+  rebuildRouteLine,
+  setWalkDestination,
+  startFlyTo,
+  updateWalkNavigation,
+} from "./map-extras.mjs";
+import { planWalkRoute } from "./nav.mjs";
+import { QUALITY_KEY, resolveTier, tierSettings } from "./quality.mjs";
 import { gridMeshHeight } from "./dressing.mjs";
 import {
   avatarKind,
@@ -130,6 +143,8 @@ const TEXT = {
     officialMap: "庆南大学 2026 校园地图", ext: "外部官方链接", empty: "没有匹配的地点", phone: "电话",
     dialog: "庆南大学 3D 校园示意图",
     labels: "标注", more: "更多", tint: "色调", cool: "冷", neutral: "默认", warm: "暖",
+    dayNight: "日/夜", quality: "画质", qualityAuto: "自动", qualityLow: "低", qualityHigh: "高",
+    routeFallback: "直线示意（非道路）",
     expandDetail: "展开详情", collapseDetail: "收起详情",
     floorTitle: "各楼层教室与用途", facilities: "设施", hours: "时间",
     roleBadge: "国际服务重点", noMesh: "暂无3D轮廓",
@@ -177,6 +192,8 @@ const TEXT = {
     officialMap: "경남대 2026 캠퍼스맵", ext: "외부 공식 링크", empty: "일치하는 장소가 없습니다", phone: "전화",
     dialog: "경남대학교 3D 캠퍼스 모식도",
     labels: "라벨", more: "더보기", tint: "색조", cool: "차가움", neutral: "기본", warm: "따뜻함",
+    dayNight: "낮/밤", quality: "화질", qualityAuto: "자동", qualityLow: "낮음", qualityHigh: "높음",
+    routeFallback: "직선 안내(도로 아님)",
     expandDetail: "상세 열기", collapseDetail: "상세 접기",
     floorTitle: "층별 강의실·시설 안내", facilities: "시설", hours: "시간",
     roleBadge: "유학생 핵심", noMesh: "3D 외곽선 없음",
@@ -329,6 +346,19 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-crosshair::before,.map-crosshair::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 .map-crosshair::before{left:10px;top:0;width:2px;height:22px}
 .map-crosshair::after{top:10px;left:0;height:2px;width:22px}
+.map-nav-hud{position:absolute;z-index:13;top:68px;left:50%;transform:translateX(-50%);margin:0;padding:7px 12px;border-radius:999px;background:rgba(12,18,24,.78);color:#f4f7fb;font-size:12px;font-weight:600;line-height:1.2;pointer-events:none;white-space:nowrap;border:1px solid rgba(255,255,255,.16)}
+.map-nav-hud[hidden]{display:none !important}
+.map-minimap{position:absolute;z-index:12;top:58px;right:max(10px,env(safe-area-inset-right));width:108px;height:108px;border-radius:12px;touch-action:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.map-minimap[hidden]{display:none !important}
+.map-modal.is-narrow .map-minimap{top:auto;bottom:calc(118px + env(safe-area-inset-bottom));right:12px;width:96px;height:96px}
+.map-modal.is-narrow .map-nav-hud{top:56px;font-size:11px;padding:6px 10px}
+.map-quality{display:none;flex-direction:column;gap:4px;padding:4px 2px 6px;color:var(--ink)}
+.map-quality-label{font-size:.78rem;font-weight:650}
+.map-quality-row{display:flex;flex-wrap:wrap;gap:6px}
+.map-quality-row button{min-height:36px;padding:0 10px;font-size:.75rem}
+.map-daynight{display:none;flex-direction:column;gap:4px;padding:4px 2px 8px}
+.map-daynight-label{font-size:.78rem;font-weight:650}
+.map-more.is-open .map-quality,.map-more.is-open .map-daynight{display:flex}
 .map-lock-hint{position:absolute;z-index:13;left:50%;top:84px;transform:translateX(-50%);margin:0;padding:6px 12px;border-radius:8px;background:rgba(18,24,30,.62);color:#f4f7fb;font-size:12px;line-height:1.3;pointer-events:none;white-space:nowrap}
 .map-lock-hint[hidden]{display:none !important}
 .map-modal.is-narrow .map-lock-hint{display:none !important}
@@ -421,6 +451,48 @@ function writeTint(value) {
     localStorage.setItem(TINT_KEY, String(value));
   } catch (e) {
     /* on-device only */
+  }
+}
+
+function readQuality() {
+  try {
+    const raw = localStorage.getItem(QUALITY_KEY);
+    return raw === "low" || raw === "high" || raw === "medium" ? raw : "auto";
+  } catch (e) {
+    return "auto";
+  }
+}
+
+function writeQuality(value) {
+  try {
+    localStorage.setItem(QUALITY_KEY, value);
+  } catch (e) {
+    /* on-device only */
+  }
+}
+
+function qualityEnv(shell) {
+  return {
+    width: shell?.stage?.clientWidth || window.innerWidth || 1280,
+    coarse: pointerIsCoarse(),
+    cores: typeof navigator !== "undefined" && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4,
+  };
+}
+
+function applyQuality(shell) {
+  if (!shell) return;
+  const tier = resolveTier(shell.qualityPref || readQuality(), qualityEnv(shell));
+  shell.qualityTier = tier;
+  const knobs = tierSettings(tier);
+  shell.qualityKnobs = knobs;
+  if (shell.renderer) {
+    const base = maxPixelRatio(shell);
+    shell.renderer.setPixelRatio(base * knobs.pixelRatioMul);
+    shell.renderer.shadowMap.enabled = knobs.shadows;
+  }
+  if (shell.sun && shell.sun.shadow) {
+    shell.sun.shadow.mapSize.set(knobs.shadowMapSize, knobs.shadowMapSize);
+    if (shell.renderer) shell.renderer.shadowMap.needsUpdate = true;
   }
 }
 
@@ -594,6 +666,14 @@ function createShell(opts) {
   const crosshair = document.createElement("div");
   crosshair.className = "map-crosshair";
   crosshair.hidden = true;
+  const navHud = document.createElement("p");
+  navHud.className = "map-nav-hud";
+  navHud.hidden = true;
+  const minimap = document.createElement("canvas");
+  minimap.className = "map-minimap";
+  minimap.width = 216;
+  minimap.height = 216;
+  minimap.hidden = true;
   const jumpBtn = document.createElement("button");
   jumpBtn.type = "button";
   jumpBtn.className = "map-jump";
@@ -610,11 +690,14 @@ function createShell(opts) {
   license.className = "map-license";
   license.hidden = true;
   attrib.append(attribBar, license);
-  stage.append(canvas, status, fallback, labelLayer, walkUi, stick, lookHint, touchHint, lockHint, crosshair, jumpBtn, toolbar, directory, info);
+  stage.append(canvas, status, fallback, labelLayer, walkUi, stick, lookHint, touchHint, lockHint, crosshair, navHud, minimap, jumpBtn, toolbar, directory, info);
   root.append(stage, attrib);
   const shell = {
-    root, stage, canvas, status, fallback, toolbar, directory, info, labelLayer, walkUi, stick, knob, lookHint, touchHint, lockHint, crosshair, jumpBtn, attrib, attribBar, license,
-    lang, theme: opts.theme === "dark" ? "dark" : "light", tint: readTint(),
+    root, stage, canvas, status, fallback, toolbar, directory, info, labelLayer, walkUi, stick, knob, lookHint, touchHint, lockHint, crosshair, navHud, minimap, jumpBtn, attrib, attribBar, license,
+    lang, theme: opts.theme === "dark" ? "dark" : "light", tint: readTint(), qualityPref: readQuality(),
+    nav: { dest: null, route: null, distanceM: null, arrived: false },
+    navFallbackLabel: TEXT[lang === "ko" ? "ko" : "zh"].routeFallback,
+    walkGraph: null, navLine: null, highlightUntil: 0, dayPhase: 0,
     onOpenFaq: opts.onOpenFaq, faqId: opts.faqId || "",
     favorites: readFavs(), favOwner: favoriteOwner(browserStore), category: "all", query: "", labelsOn: true,
     unbinds: [], buildings: [], pickables: [], webgl: false, glDisposed: false,
@@ -976,6 +1059,33 @@ function paintChrome(shell) {
       mark.dataset.tintKey = key;
       marks.appendChild(mark);
     }
+    const daynight = document.createElement("div");
+    daynight.className = "map-daynight";
+    const dayLabel = document.createElement("span");
+    dayLabel.className = "map-daynight-label";
+    dayLabel.textContent = copy.dayNight;
+    const dayInput = document.createElement("input");
+    dayInput.type = "range";
+    dayInput.min = "0";
+    dayInput.max = "1";
+    dayInput.step = "0.02";
+    dayInput.value = "0";
+    dayInput.className = "map-daynight-slider";
+    daynight.append(dayLabel, dayInput);
+  const quality = document.createElement("div");
+  quality.className = "map-quality";
+  const qualityLabel = document.createElement("span");
+  qualityLabel.className = "map-quality-label";
+  qualityLabel.textContent = copy.quality;
+  const qualityRow = document.createElement("div");
+  qualityRow.className = "map-quality-row";
+  for (const [key, label] of [["auto", copy.qualityAuto], ["low", copy.qualityLow], ["high", copy.qualityHigh]]) {
+    const qBtn = button(label, "map-btn");
+    qBtn.dataset.mapAction = "quality";
+    qBtn.dataset.quality = key;
+    qualityRow.appendChild(qBtn);
+  }
+  quality.append(qualityLabel, qualityRow);
     tint.append(tintLabel, tintSlider, marks);
     const previewCast = () => {
       if (!session) return;
@@ -997,7 +1107,14 @@ function paintChrome(shell) {
     const accountSlot = document.createElement("div");
     accountSlot.className = "map-account-slot";
     shell.accountSlot = accountSlot;
-    morePanel.append(tint, accountSlot, actions);
+    dayInput.addEventListener("input", () => {
+      if (session) applyDayPhase(session, dayInput.value);
+      poke();
+    });
+    morePanel.append(tint, daynight, quality, accountSlot, actions);
+    shell.dayInput = dayInput;
+    shell.dayLabel = dayLabel;
+    shell.qualityRow = qualityRow;
     shell.tintLabel = tintLabel;
     shell.tintInput = tintInput;
     shell.tintMarks = marks;
@@ -1044,6 +1161,13 @@ function paintChrome(shell) {
         if (shell.tintInput) shell.tintInput.value = String(next);
         writeTint(next);
         applyCast(session);
+        return;
+      }
+      if (action === "quality") {
+        session.qualityPref = node.dataset.quality || "auto";
+        writeQuality(session.qualityPref);
+        applyQuality(session);
+        poke();
         return;
       }
       if (shell.morePanel) {
@@ -1166,6 +1290,15 @@ function mountDirectory(shell) {
     session.query = search.value || "";
     renderDirectory();
   });
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !session) return;
+    const row = session.list && session.list.querySelector("button[data-faq-id]");
+    if (row) {
+      event.preventDefault();
+      const entry = findFaq(row.dataset.faqId);
+      if (entry) activateEntry(entry);
+    }
+  });
   filters.addEventListener("click", (event) => {
     const node = event.target.closest("button");
     if (!node || !session) return;
@@ -1275,7 +1408,9 @@ function activateEntry(entry) {
   if (!session) return;
   const meshId = meshIdFor(entry);
   if (meshId != null && session.webgl) {
+    const record = session.buildings.find((item) => sameBuildingId(item.osmId, meshId));
     selectBuilding(meshId, entry.faqId);
+    if (record && (!session.walk || !session.walk.active)) startFlyTo(session, record);
     return;
   }
   showDetail(relatedEntries(entry), entry, null);
@@ -1521,6 +1656,11 @@ function showDetail(entries, focus, building) {
       ul.appendChild(li);
     }
     shell.info.appendChild(ul);
+  } else {
+    const emptyFloors = document.createElement("p");
+    emptyFloors.className = "map-meta";
+    emptyFloors.textContent = lang === "ko" ? "정보 없음" : "信息暂无";
+    shell.info.appendChild(emptyFloors);
   }
   const noteEntry = list.find((entry) => entry.floorCoverageNoteZh || entry.floorCoverageNoteKo) || list[0];
   if (noteEntry) {
@@ -1762,6 +1902,7 @@ function selectBuilding(osmId, faqId) {
   }
   shell.detailExpanded = false;
   shell.selectedId = record.osmId;
+  shell.highlightUntil = performance.now() + 1600;
   paintBuildings();
   const focus = (faqId && record.entries.find((entry) => entry.faqId === faqId)) || record.entries[0] || null;
   if (record.entries.length) showDetail(record.entries, focus, record.building);
@@ -1769,6 +1910,9 @@ function selectBuilding(osmId, faqId) {
   if (faqId && shell.list) {
     const row = shell.list.querySelector(`[data-faq-id="${faqId}"]`);
     if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+  }
+  if (shell.walk && shell.walk.active) {
+    setWalkDestination(shell, destinationForRecord(shell, record));
   }
 }
 
@@ -1861,6 +2005,8 @@ function paintWalkUi(shell) {
     shell.lockHint.textContent = shell.lockFailed ? copy.lockDrag : copy.lockHint;
   }
   if (shell.crosshair) shell.crosshair.hidden = !on;
+  if (shell.minimap) shell.minimap.hidden = !on;
+  if (shell.navHud) paintNavHud(shell);
   if (shell.jumpBtn) {
     syncJumpButton(shell);
     shell.jumpBtn.setAttribute("aria-label", copy.jump);
@@ -1990,6 +2136,7 @@ function paintAvatar(shell) {
     phase: walk.phase,
     speed: walk.speed,
     grounded: walk.grounded,
+    time: walk.t || performance.now(),
   });
 }
 
@@ -2069,6 +2216,7 @@ function exitWalk(shell) {
   shell.walk.active = false;
   shell.walk.held.clear();
   shell.walk.focusId = null;
+  setWalkDestination(shell, null);
   shell.walk.drag = null;
   shell.walk.lookId = null;
   shell.walk.stick = null;
@@ -2142,6 +2290,10 @@ function toggleWalk() {
     }
     const opened = backOffWall(shell, x, z, yaw);
     startWalk(shell, opened.x, opened.z, yaw, level, null);
+    if (shell.selectedId) {
+      const picked = shell.buildings.find((item) => item.osmId === shell.selectedId);
+      if (picked) setWalkDestination(shell, destinationForRecord(shell, picked));
+    }
     return;
   }
   const look = { x: Math.sin(yaw), z: -Math.cos(yaw) };
@@ -2153,6 +2305,10 @@ function toggleWalk() {
     z = cleared.z;
   }
   startWalk(shell, x, z, yaw, 0.05, null);
+  if (shell.selectedId) {
+    const picked = shell.buildings.find((item) => item.osmId === shell.selectedId);
+    if (picked) setWalkDestination(shell, destinationForRecord(shell, picked));
+  }
 }
 
 function walkToBuilding(record) {
@@ -2162,12 +2318,14 @@ function walkToBuilding(record) {
   const picked = chooseFacadeStand(ring, (x, z) => walkBlocked(shell, x, z));
   if (picked) {
     startWalk(shell, picked.x, picked.z, picked.yaw, picked.pitch, record.osmId);
+    setWalkDestination(shell, destinationForRecord(shell, record));
     return;
   }
   const prefer = shell.camera ? shell.camera.position : { x: record.centroid.x, z: record.centroid.z + 24 };
   const stand = outsideStand(record.centroid, prefer.x, prefer.z, (x, z) => walkBlocked(shell, x, z), 22);
   const yaw = yawFromDirection(record.centroid.x - stand.x, record.centroid.z - stand.z);
   startWalk(shell, stand.x, stand.z, yaw, -0.04, record.osmId);
+  setWalkDestination(shell, destinationForRecord(shell, record));
 }
 
 function holdWalk(action, down) {
@@ -2216,12 +2374,18 @@ function stepWalk(shell) {
     blocked: (x, z, px, pz) => walkBlocked(shell, x, z, px, pz, walk.y),
   });
   walk.jumpQueued = false;
+  const travelled = Math.hypot(walk.x - beforeX, walk.z - beforeZ);
+  updateWalkNavigation(shell);
+  if (shell.nav?.dest && travelled > 8) {
+    const graph = ensureWalkGraph(shell);
+    shell.nav.route = planWalkRoute(graph, walk.x, walk.z, shell.nav.dest.x, shell.nav.dest.z);
+    rebuildRouteLine(shell);
+  }
   const keyLook = LOOK_KEY_RPS * dt;
   if (walk.held.has("look-left")) walk.yaw = wrapYaw(walk.yaw - keyLook);
   if (walk.held.has("look-right")) walk.yaw = wrapYaw(walk.yaw + keyLook);
   if (walk.held.has("look-up")) walk.pitch = Math.min(1.05, walk.pitch + keyLook);
   if (walk.held.has("look-down")) walk.pitch = Math.max(-1.05, walk.pitch - keyLook);
-  const travelled = Math.hypot(walk.x - beforeX, walk.z - beforeZ);
   walk.speed = dt > 0 ? travelled / dt : 0;
   if (travelled > 0) walk.phase = (walk.phase + travelled * 2.4) % (Math.PI * 2);
   syncWalkCamera(shell);
@@ -2423,7 +2587,7 @@ function stepTween() {
 function obstacleBoxes(shell) {
   const stage = shell.stage.getBoundingClientRect();
   const boxes = [];
-  const nodes = [shell.toolbar, shell.directory, shell.info, shell.attrib];
+  const nodes = [shell.toolbar, shell.directory, shell.info, shell.attrib, shell.minimap, shell.navHud];
   if (shell.walkUi && !shell.walkUi.hidden) {
     for (const pad of shell.walkUi.querySelectorAll(".map-pad")) nodes.push(pad);
   }
@@ -2520,6 +2684,7 @@ function tick() {
   keepAbove();
   shell.renderer.render(shell.scene, shell.camera);
   layoutLabels();
+  if (shell.walk && shell.walk.active) drawMinimap(shell);
   if (tweening || changed || shell.interacting || walking) poke();
 }
 
@@ -2766,9 +2931,10 @@ function maxPixelRatio(shell) {
 
 function makeRenderer(shell) {
   const narrow = (shell.stage.clientWidth || window.innerWidth || 1280) < 420;
+  const knobs = shell.qualityKnobs || tierSettings(resolveTier(shell.qualityPref || readQuality(), qualityEnv(shell)));
   const options = {
     canvas: shell.canvas,
-    antialias: !narrow && !shell.softwareGL,
+    antialias: knobs.antialias && !shell.softwareGL,
     alpha: false,
     powerPreference: narrow ? "default" : "high-performance",
     preserveDrawingBuffer: true,
@@ -2787,10 +2953,11 @@ function makeRenderer(shell) {
   }
 }
 
-function buildScene(shell) {
+async function buildScene(shell) {
+  applyQuality(shell);
   const renderer = makeRenderer(shell);
-  renderer.setPixelRatio(maxPixelRatio(shell));
-  renderer.shadowMap.enabled = true;
+  renderer.setPixelRatio(maxPixelRatio(shell) * (shell.qualityKnobs?.pixelRatioMul ?? 1));
+  renderer.shadowMap.enabled = shell.qualityKnobs?.shadows !== false;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // Sun and shadow casters never move (the avatar does not cast), so draw the shadow map once.
   renderer.shadowMap.autoUpdate = false;
@@ -2813,7 +2980,10 @@ function buildScene(shell) {
   const sun = new THREE.DirectionalLight(rig.sun, rig.sunIntensity);
   sun.position.set(-260, 540, 280);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  const shadowSize = shell.qualityKnobs?.shadowMapSize || 1024;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  shell._baseSunIntensity = rig.sunIntensity;
+  shell._baseHemiIntensity = rig.hemiIntensity;
   sun.shadow.camera.left = -520;
   sun.shadow.camera.right = 520;
   sun.shadow.camera.top = 520;
@@ -2830,15 +3000,18 @@ function buildScene(shell) {
   shell.sun = sun;
   shell.webgl = true;
   shell.canvas.hidden = false;
-  shell.status.hidden = true;
   shell.fallback.hidden = true;
   shell.ownedTextures = [];
   shell.facadeMaterials = [];
   shell.surfaceMaterials = [];
   installAtmosphere(shell);
   buildTerrain(shell);
+  await nextPaint();
   buildCampusLayers(shell);
+  ensureWalkGraph(shell);
+  await nextPaint();
   buildBuildings(shell);
+  await nextPaint();
   shell.avatar = buildAvatar();
   applyAvatarLook(shell.avatar, avatarKind(browserStore));
   scene.add(shell.avatar.group);
@@ -2857,6 +3030,7 @@ function buildScene(shell) {
   resize();
   frameCampus();
   controls.update();
+  shell.status.hidden = true;
   poke();
   requestAnimationFrame(() => {
     if (session === shell) resize();
@@ -2890,6 +3064,7 @@ export function syncLocalProfile() {
 export function setLang(lang) {
   if (!session) return;
   session.lang = lang === "ko" ? "ko" : "zh";
+  session.navFallbackLabel = TEXT[session.lang].routeFallback;
   paintChrome(session);
   paintAttribution(session);
   renderDirectory();
@@ -3009,6 +3184,28 @@ export function debugSnapshot() {
     focusDistance: focusMetrics(session).distance,
     eyeGap: focusMetrics(session).eyeGap,
     facadeOpaque: session.buildings.every((record) => groupSolid(record.group)),
+    qualityTier: session.qualityTier || resolveTier(session.qualityPref || readQuality(), qualityEnv(session)),
+    navDistanceM: session.nav?.distanceM ?? null,
+    navArrived: !!session.nav?.arrived,
+    navOnNetwork: !!(session.nav?.route && session.nav.route.onNetwork),
+    backend: session.renderer
+      ? (session.softwareGL ? "software-webgl" : (session.renderer.capabilities?.isWebGL2 ? "webgl2" : "webgl1"))
+      : "none",
+  };
+}
+
+export function debugNavState() {
+  const shell = session;
+  if (!shell) return null;
+  return {
+    active: !!(shell.walk && shell.walk.active),
+    dest: shell.nav?.dest ? { x: shell.nav.dest.x, z: shell.nav.dest.z } : null,
+    distanceM: shell.nav?.distanceM ?? null,
+    onNetwork: !!(shell.nav?.route && shell.nav.route.onNetwork),
+    points: shell.nav?.route?.points?.length || 0,
+    minimapVisible: !!(shell.minimap && !shell.minimap.hidden),
+    hudVisible: !!(shell.navHud && !shell.navHud.hidden),
+    qualityTier: shell.qualityTier || null,
   };
 }
 
@@ -3679,13 +3876,14 @@ export async function open(opts) {
   bind(shell, document, "fullscreenchange", () => { if (session) paintChrome(session); });
   mountDirectory(shell);
   try {
-    const [osm, terrain, poi, layers, schematic] = await Promise.all([
-      fetchJson("osm-buildings.json"),
+    const [terrain, poi, layers, schematic] = await Promise.all([
       fetchJson("campus-terrain.json"),
       fetchJson("campus-poi-directory.json"),
       fetchJson("osm-campus-layers.json"),
       fetchJson("schematic-buildings.json"),
     ]);
+    await nextPaint();
+    const osm = await fetchJson("osm-buildings.json");
     if (gen !== bootGen || session !== shell) return;
     shell.osm = osm;
     shell.terrain = terrain;
@@ -3706,7 +3904,7 @@ export async function open(opts) {
     await nextPaint();
     if (gen !== bootGen || session !== shell) return;
     try {
-      buildScene(shell);
+      await buildScene(shell);
     } catch (err) {
       showFallback(shell, err);
     }
