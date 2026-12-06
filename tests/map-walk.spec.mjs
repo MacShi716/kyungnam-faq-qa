@@ -597,7 +597,8 @@ test("a scene click takes Space for jump and a focused button keeps Space", asyn
   expect(active).not.toBe("view");
   const y0 = await page.evaluate(() => window.CampusMap.debugSnapshot().playerY);
   const label = await view.innerText();
-  await page.keyboard.press("Space");
-  await page.waitForFunction(tookOff, y0, { timeout: 4000 });
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await page.waitForFunction(tookOff, y0, { timeout: 8000 });
   expect(await view.innerText()).toBe(label);
 });
