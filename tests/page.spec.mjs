@@ -334,6 +334,26 @@ for (const size of [
   });
 }
 
+test("weekday questions answer locally from Seoul time without calling the relay", async ({ page }) => {
+  let calls = 0;
+  await page.route(AI_HOST, async (route) => {
+    calls += 1;
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: cors(),
+      body: JSON.stringify({ error: "should_not_call" }),
+    });
+  });
+  await page.clock.install({ time: new Date("2026-12-06T06:30:00.000Z") });
+  await page.goto("/");
+  await ask(page, "今天是星期几");
+  await expect(bot(page)).toContainText("星期日");
+  await expect(bot(page)).not.toContainText("星期四");
+  await expect(bot(page)).toContainText(ZH_AI_BADGE);
+  expect(calls).toBe(0);
+});
+
 test("a hung AI request is recorded as a timeout, not a successful answer", async ({ page }) => {
   await page.clock.install();
   await installAi(page, () => new Promise(() => {}));

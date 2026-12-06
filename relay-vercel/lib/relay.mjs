@@ -1,3 +1,5 @@
+import { seoulContextBlock } from "../../lib/clock-seoul.mjs";
+
 export const UPSTREAM_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
 export const MODEL = "glm-4-flash";
 export const UPSTREAM_TIMEOUT_MS = 12000;
@@ -42,8 +44,9 @@ const PROMPT_KO = [
   "- 불확실한 답을 확인된 학교 규정처럼 말하지 않는다.",
 ].join("\n");
 
-export function systemPrompt(lang) {
-  return lang === "ko" ? PROMPT_KO : PROMPT_ZH;
+export function systemPrompt(lang, now = Date.now()) {
+  const base = lang === "ko" ? PROMPT_KO : PROMPT_ZH;
+  return `${base}\n\n${seoulContextBlock(lang, now)}`;
 }
 
 export function sanitizeHistory(history) {
@@ -220,7 +223,7 @@ export function createRelay(options = {}) {
         body: JSON.stringify({
           model: MODEL,
           messages: [
-            { role: "system", content: systemPrompt(lang) },
+            { role: "system", content: systemPrompt(lang, now()) },
             ...history,
             { role: "user", content: question },
           ],
