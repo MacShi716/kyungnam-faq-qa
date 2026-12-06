@@ -1,129 +1,211 @@
-/** Rounded low-poly campus walker. Front faces -Z; feet on y = 0. */
+/**
+ * Procedural Q-version (chibi) campus walker. Front faces -Z; feet on y = 0.
+ * Geometry and materials only — no external mesh assets.
+ */
 
 import * as THREE from "three";
 
-const SKIN = 0xf0c6a0;
+const SKIN = 0xf5c8a8;
+const OUTLINE = 0x252530;
+const EYE_WHITE = 0xf8f8ff;
+const PUPIL = 0x15151f;
+const CHEEK = 0xff9a9a;
 
 const LOOKS = {
   guest: {
-    hair: 0x3a3a3a, coat: 0x6e6e6e, coatDark: 0x5e5e5e, pants: 0x3d3d3d, shoe: 0x3d3d3d, pack: 0x5a5a5a, strap: 0x4e4e4e, style: "guest",
+    hair: 0x4a4a52,
+    coat: 0x7a848e,
+    coatDark: 0x626a72,
+    pants: 0x4a4e54,
+    shoe: 0x3a3a40,
+    pack: 0x6a6258,
+    strap: 0x5a544c,
+    style: "guest",
   },
   male: {
-    hair: 0x241d1a, coat: 0x2f4f6f, coatDark: 0x243c55, pants: 0x3a4048, shoe: 0x212327, pack: 0x8a5a3a, strap: 0x6b432a, style: "male",
+    hair: 0x241d1a,
+    coat: 0x3d6a8a,
+    coatDark: 0x2f5570,
+    pants: 0x3a4450,
+    shoe: 0x22262c,
+    pack: 0x9a6a45,
+    strap: 0x7a5235,
+    style: "male",
   },
   female: {
-    hair: 0x241d1a, coat: 0x8a6a4a, coatDark: 0x6e5438, pants: 0x2a2a32, shoe: 0x212327, pack: 0x2c3a4a, strap: 0x243140, style: "female",
+    hair: 0x241d1a,
+    coat: 0xa07850,
+    coatDark: 0x7d6140,
+    pants: 0x343440,
+    shoe: 0x22262c,
+    pack: 0x3a4a58,
+    strap: 0x2e3e4c,
+    style: "female",
   },
 };
 
-export const AVATAR_HEIGHT_M = 1.86;
+/** Visual height of the chibi figure (collision/eye heights use walk.mjs EYE_M). */
+export const AVATAR_HEIGHT_M = 1.38;
 
-function part(geometry, color) {
-  const mesh = new THREE.Mesh(
-    geometry,
-    new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.04, flatShading: false }),
-  );
+function toonMat(color) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.94,
+    metalness: 0,
+    flatShading: true,
+  });
+}
+
+function chibiPart(geometry, color, outline = false) {
+  const mesh = new THREE.Mesh(geometry, toonMat(color));
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   mesh.userData.avatar = true;
-  return mesh;
+  const root = new THREE.Group();
+  root.add(mesh);
+  if (outline) {
+    const line = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ color: OUTLINE, side: THREE.BackSide }),
+    );
+    line.scale.setScalar(1.04);
+    line.userData.avatar = true;
+    line.userData.avatarOutline = true;
+    root.add(line);
+  }
+  return { root, mesh };
 }
 
-function capsule(radius, height, color) {
-  const group = new THREE.Group();
-  const cyl = part(new THREE.CylinderGeometry(radius, radius * 0.96, height, 10, 1), color);
-  const capT = part(new THREE.SphereGeometry(radius, 10, 8), color);
-  capT.position.y = height / 2;
-  const capB = capT.clone();
-  capB.position.y = -height / 2;
-  group.add(cyl, capT, capB);
-  return group;
+function shortLimb(radius, length, color) {
+  const geo = new THREE.CapsuleGeometry(radius, Math.max(0.08, length - radius * 2), 6, 10);
+  return chibiPart(geo, color);
 }
 
-/** Low-poly student with smooth idle/walk limb motion. */
+/** Q-style student: large head, stub limbs, toon flat color. */
 export function buildAvatar() {
   const group = new THREE.Group();
   group.name = "campus-avatar";
   const body = new THREE.Group();
   body.name = "campus-avatar-body";
 
-  const torso = capsule(0.24, 0.52, LOOKS.guest.coat);
-  torso.position.y = 1.08;
-  const pelvis = part(new THREE.SphereGeometry(0.22, 10, 8), LOOKS.guest.coatDark);
-  pelvis.position.y = 0.82;
-  const pack = part(new THREE.BoxGeometry(0.34, 0.4, 0.14, 1, 1, 1), LOOKS.guest.pack);
-  pack.position.set(0, 1.1, 0.18);
-  pack.geometry.translate(0, 0, 0);
-  const strapL = part(new THREE.CylinderGeometry(0.03, 0.03, 0.46, 6), LOOKS.guest.strap);
-  strapL.position.set(-0.12, 1.12, -0.12);
-  const strapR = strapL.clone();
-  strapR.position.x = 0.12;
+  const torso = chibiPart(new THREE.SphereGeometry(0.28, 10, 8), LOOKS.guest.coat, true);
+  torso.root.position.y = 0.46;
+  const pelvis = chibiPart(new THREE.SphereGeometry(0.24, 8, 6), LOOKS.guest.coatDark, false);
+  pelvis.root.position.y = 0.32;
+  const pack = chibiPart(new THREE.SphereGeometry(0.16, 8, 8), LOOKS.guest.pack, false);
+  pack.root.position.set(0, 0.5, 0.14);
+  const strapL = chibiPart(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6), LOOKS.guest.strap, false);
+  strapL.root.position.set(-0.1, 0.52, -0.04);
+  const strapR = chibiPart(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6), LOOKS.guest.strap, false);
+  strapR.root.position.set(0.1, 0.52, -0.04);
 
   const head = new THREE.Group();
   head.name = "campus-avatar-head";
-  head.position.y = 1.56;
-  const skull = part(new THREE.SphereGeometry(0.21, 12, 10), SKIN);
-  const hairTop = part(new THREE.SphereGeometry(0.205, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), LOOKS.guest.hair);
-  hairTop.position.y = 0.06;
-  const fringe = part(new THREE.BoxGeometry(0.36, 0.08, 0.06, 1, 1, 1), LOOKS.guest.hair);
-  fringe.position.set(0, 0.04, -0.18);
-  const hairBack = fringe.clone();
-  hairBack.position.set(0, 0.02, 0.17);
-  hairBack.scale.set(0.85, 1.2, 1);
-  const bob = part(new THREE.SphereGeometry(0.18, 8, 8), LOOKS.guest.hair);
-  bob.position.set(0, -0.12, 0.16);
-  bob.scale.set(1.1, 1.35, 0.75);
-  const eyeL = part(new THREE.SphereGeometry(0.035, 6, 6), 0x1b1b1f);
-  eyeL.position.set(-0.08, 0.02, -0.19);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.08;
-  head.add(skull, hairTop, fringe, hairBack, bob, eyeL, eyeR);
+  head.position.y = 0.9;
+  const skull = chibiPart(new THREE.SphereGeometry(0.36, 10, 8), SKIN, true);
+  const hairCap = chibiPart(
+    new THREE.SphereGeometry(0.355, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    LOOKS.guest.hair,
+    false,
+  );
+  hairCap.root.position.y = 0.08;
+  const fringe = chibiPart(new THREE.BoxGeometry(0.48, 0.1, 0.08), LOOKS.guest.hair, false);
+  fringe.root.position.set(0, 0.02, -0.33);
+  const hairBack = chibiPart(new THREE.BoxGeometry(0.42, 0.12, 0.08), LOOKS.guest.hair, false);
+  hairBack.root.position.set(0, 0.02, 0.3);
+  const bob = chibiPart(new THREE.SphereGeometry(0.2, 8, 8), LOOKS.guest.hair, false);
+  bob.root.position.set(0, -0.08, 0.28);
+  bob.root.scale.set(1.15, 1.25, 0.8);
+
+  const eyeWL = chibiPart(new THREE.SphereGeometry(0.1, 10, 10), EYE_WHITE, false);
+  eyeWL.root.position.set(-0.13, 0.04, -0.31);
+  const eyeWR = eyeWL.root.clone();
+  eyeWR.position.x = 0.13;
+  const pupilL = chibiPart(new THREE.SphereGeometry(0.052, 8, 8), PUPIL, false);
+  pupilL.root.position.set(-0.13, 0.02, -0.39);
+  const pupilR = pupilL.root.clone();
+  pupilR.position.x = 0.13;
+  const cheekL = chibiPart(new THREE.SphereGeometry(0.05, 6, 6), CHEEK, false);
+  cheekL.root.position.set(-0.2, -0.08, -0.28);
+  cheekL.root.scale.set(1.2, 0.7, 0.6);
+  const cheekR = cheekL.root.clone();
+  cheekR.position.x = 0.2;
+
+  head.add(
+    skull.root,
+    hairCap.root,
+    fringe.root,
+    hairBack.root,
+    bob.root,
+    eyeWL.root,
+    eyeWR,
+    pupilL.root,
+    pupilR,
+    cheekL.root,
+    cheekR,
+  );
 
   const armL = new THREE.Group();
   armL.name = "campus-avatar-arm-left";
-  armL.position.set(-0.28, 1.32, 0);
-  const armLMesh = capsule(0.075, 0.5, LOOKS.guest.coat);
-  armLMesh.position.y = -0.22;
-  const handL = part(new THREE.SphereGeometry(0.08, 8, 8), SKIN);
-  handL.position.y = -0.5;
-  armL.add(armLMesh, handL);
-  const armR = armL.clone();
+  armL.position.set(-0.34, 0.52, 0);
+  const armLMesh = shortLimb(0.07, 0.24, LOOKS.guest.coat);
+  armLMesh.root.position.y = -0.1;
+  armLMesh.root.rotation.z = 0.12;
+  const handL = chibiPart(new THREE.SphereGeometry(0.09, 8, 8), SKIN, false);
+  handL.root.position.y = -0.22;
+  armL.add(armLMesh.root, handL.root);
+
+  const armR = new THREE.Group();
   armR.name = "campus-avatar-arm-right";
-  armR.position.x = 0.28;
+  armR.position.set(0.34, 0.52, 0);
+  const armRMesh = shortLimb(0.07, 0.24, LOOKS.guest.coat);
+  armRMesh.root.position.y = -0.1;
+  armRMesh.root.rotation.z = -0.12;
+  const handR = chibiPart(new THREE.SphereGeometry(0.09, 8, 8), SKIN, false);
+  handR.root.position.y = -0.22;
+  armR.add(armRMesh.root, handR.root);
 
   const legL = new THREE.Group();
   legL.name = "campus-avatar-leg-left";
-  legL.position.set(-0.1, 0.76, 0);
-  const legLMesh = capsule(0.09, 0.62, LOOKS.guest.pants);
-  legLMesh.position.y = -0.28;
-  const shoeL = part(new THREE.BoxGeometry(0.18, 0.1, 0.28, 1, 1, 1), LOOKS.guest.shoe);
-  shoeL.position.set(0, -0.62, -0.04);
-  legL.add(legLMesh, shoeL);
-  const legR = legL.clone();
-  legR.name = "campus-avatar-leg-right";
-  legR.position.x = 0.1;
+  legL.position.set(-0.11, 0.3, 0);
+  const legLMesh = shortLimb(0.085, 0.26, LOOKS.guest.pants);
+  legLMesh.root.position.y = -0.1;
+  const shoeL = chibiPart(new THREE.SphereGeometry(0.11, 8, 8), LOOKS.guest.shoe, false);
+  shoeL.root.position.set(0, -0.24, -0.03);
+  shoeL.root.scale.set(1.35, 0.65, 1.55);
+  legL.add(legLMesh.root, shoeL.root);
 
-  body.add(torso, pelvis, pack, strapL, strapR, head, armL, armR, legL, legR);
+  const legR = new THREE.Group();
+  legR.name = "campus-avatar-leg-right";
+  legR.position.set(0.11, 0.3, 0);
+  const legRMesh = shortLimb(0.085, 0.26, LOOKS.guest.pants);
+  legRMesh.root.position.y = -0.1;
+  const shoeR = chibiPart(new THREE.SphereGeometry(0.11, 8, 8), LOOKS.guest.shoe, false);
+  shoeR.root.position.set(0, -0.24, -0.03);
+  shoeR.root.scale.set(1.35, 0.65, 1.55);
+  legR.add(legRMesh.root, shoeR.root);
+
+  body.add(torso.root, pelvis.root, pack.root, strapL.root, strapR.root, head, armL, armR, legL, legR);
   const parts = {
-    torso: torso.children[0],
-    pelvis,
-    pack,
-    strapL,
-    strapR,
-    hair: hairTop,
-    fringe,
-    hairBack,
-    bob,
-    armL: armLMesh.children[0],
-    armR: armR.children[0].children[0],
-    legL: legLMesh.children[0],
-    legR: legR.children[0].children[0],
-    shoeL,
-    shoeR: legR.children[1],
+    torso: torso.mesh,
+    pelvis: pelvis.mesh,
+    pack: pack.mesh,
+    strapL: strapL.mesh,
+    strapR: strapR.mesh,
+    hair: hairCap.mesh,
+    fringe: fringe.mesh,
+    hairBack: hairBack.mesh,
+    bob: bob.mesh,
+    armL: armLMesh.mesh,
+    armR: armRMesh.mesh,
+    legL: legLMesh.mesh,
+    legR: legRMesh.mesh,
+    shoeL: shoeL.mesh,
+    shoeR: shoeR.mesh,
   };
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.32, 18),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }),
+    new THREE.CircleGeometry(0.34, 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false }),
   );
   shadow.name = "campus-avatar-shadow";
   shadow.rotation.x = -Math.PI / 2;
@@ -137,9 +219,13 @@ export function buildAvatar() {
 }
 
 function paint(mesh, hex) {
-  if (mesh && mesh.material && mesh.material.color) mesh.material.color.setHex(hex);
-  if (mesh && mesh.children) {
-    for (const child of mesh.children) paint(child, hex);
+  if (!mesh) return;
+  if (mesh.material && mesh.material.color) mesh.material.color.setHex(hex);
+  if (mesh.children) {
+    for (const child of mesh.children) {
+      if (child.userData && child.userData.avatarOutline) continue;
+      paint(child, hex);
+    }
   }
 }
 
@@ -154,7 +240,6 @@ export function applyAvatarLook(avatar, kind) {
   paint(parts.armR, look.coat);
   paint(parts.pack, look.pack);
   paint(parts.strapL, look.strap);
-  paint(parts.strapR, look.strap);
   paint(parts.legL, look.pants);
   paint(parts.legR, look.pants);
   paint(parts.shoeL, look.shoe);
@@ -173,26 +258,26 @@ export function poseAvatar(avatar, state) {
   const on = !!state.visible;
   avatar.group.visible = on;
   if (!on) return;
-  const x = state.x || 0;
-  const y = state.y || 0;
-  const z = state.z || 0;
-  avatar.group.position.set(x, y, z);
+  avatar.group.position.set(state.x || 0, state.y || 0, state.z || 0);
   avatar.group.rotation.y = -(state.yaw || 0);
   const speed = Math.max(0, Math.min(1, (state.speed || 0) / 4.2));
   const phase = state.phase || 0;
-  const swing = Math.sin(phase) * 0.65 * speed;
-  const idle = Math.sin((state.time || 0) * 0.0022) * 0.04 * (1 - speed * 0.7);
+  const swing = Math.sin(phase) * 0.72 * speed;
+  const idle = Math.sin((state.time || 0) * 0.0024) * 0.05 * (1 - speed * 0.65);
   avatar.body.position.y = idle;
   if (state.grounded === false) {
-    avatar.legL.rotation.x = 0.42;
-    avatar.legR.rotation.x = -0.24;
-    avatar.armL.rotation.x = -0.55;
-    avatar.armR.rotation.x = -0.55;
+    avatar.legL.rotation.x = 0.48;
+    avatar.legR.rotation.x = -0.28;
+    avatar.armL.rotation.x = -0.62;
+    avatar.armR.rotation.x = -0.62;
+    avatar.head.position.y = 0.9 + idle;
   } else {
     avatar.legL.rotation.x = swing;
     avatar.legR.rotation.x = -swing;
-    avatar.armL.rotation.x = -swing * 0.85;
-    avatar.armR.rotation.x = swing * 0.85;
+    avatar.armL.rotation.x = -swing * 0.9;
+    avatar.armR.rotation.x = swing * 0.9;
+    avatar.head.position.y = 0.9 + Math.sin(phase * 2) * 0.02 * speed;
   }
-  avatar.head.rotation.x = Math.max(-0.45, Math.min(0.45, -(state.pitch || 0) * 0.4));
+  avatar.head.rotation.x = Math.max(-0.4, Math.min(0.35, -(state.pitch || 0) * 0.35));
+  avatar.head.rotation.z = Math.sin((state.time || 0) * 0.0016) * 0.04 * (1 - speed);
 }
