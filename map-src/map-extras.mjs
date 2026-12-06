@@ -7,7 +7,17 @@ import {
   navLabel,
   planWalkRoute,
   remainingRouteM,
+  snapPoint,
 } from "./nav.mjs";
+
+const HUD_PAINT_MS = 250;
+const MINIMAP_PAINT_MS = 200;
+
+function graphSnapKey(graph, x, z) {
+  const snap = snapPoint(graph, x, z);
+  if (snap.nodeId != null) return `n:${snap.nodeId}`;
+  return `xz:${Math.round(x / 2)}:${Math.round(z / 2)}`;
+}
 import { sampleTerrainY } from "./placement.mjs";
 
 export function ensureWalkGraph(shell) {
@@ -27,6 +37,7 @@ export function setWalkDestination(shell, dest) {
     shell.nav.dest = null;
     shell.nav.route = null;
     disposeRoute(shell);
+    shell.nav.routeSnapKey = null;
     paintNavHud(shell);
     return;
   }
@@ -35,8 +46,10 @@ export function setWalkDestination(shell, dest) {
   const fromX = shell.walk?.active ? shell.walk.x : (shell.camera?.position.x || 0);
   const fromZ = shell.walk?.active ? shell.walk.z : (shell.camera?.position.z || 0);
   shell.nav.route = planWalkRoute(graph, fromX, fromZ, dest.x, dest.z);
+  shell.nav.routeSnapKey = graphSnapKey(graph, fromX, fromZ);
   rebuildRouteLine(shell);
-  paintNavHud(shell);
+  if (shell.walk?.active) refreshWalkNavChrome(shell);
+  else paintNavHud(shell);
 }
 
 function disposeRoute(shell) {
@@ -77,6 +90,18 @@ export function rebuildRouteLine(shell) {
   shell.navLine = line;
 }
 
+export function maybeReplanWalkRoute(shell) {
+  if (!shell?.walk?.active || !shell.nav?.dest) return false;
+  const graph = ensureWalkGraph(shell);
+  if (!graph?.nodes?.length) return false;
+  const key = graphSnapKey(graph, shell.walk.x, shell.walk.z);
+  if (key === shell.nav.routeSnapKey) return false;
+  shell.nav.routeSnapKey = key;
+  shell.nav.route = planWalkRoute(graph, shell.walk.x, shell.walk.z, shell.nav.dest.x, shell.nav.dest.z);
+  rebuildRouteLine(shell);
+  return true;
+}
+
 export function updateWalkNavigation(shell) {
   if (!shell?.walk?.active || !shell.nav?.dest) return;
   const route = shell.nav.route;
@@ -84,7 +109,30 @@ export function updateWalkNavigation(shell) {
   const remain = remainingRouteM(route.points, shell.walk.x, shell.walk.z);
   shell.nav.distanceM = remain;
   shell.nav.arrived = remain <= ARRIVE_RADIUS_M;
+  const now = performance.now();
+  if (now - (shell.nav.hudPaintAt || 0) >= HUD_PAINT_MS) {
+    shell.nav.hudPaintAt = now;
+    paintNavHud(shell);
+  }
+}
+
+export function maybeDrawMinimap(shell) {
+  if (!shell?.walk?.active || !shell.minimap) return;
+  const now = performance.now();
+  if (now - (shell.nav.minimapAt || 0) < MINIMAP_PAINT_MS) return;
+  shell.nav.minimapAt = now;
+  drawMinimap(shell);
+}
+
+/** Immediate HUD + minimap refresh (walk mode entered or destination changed). */
+export function refreshWalkNavChrome(shell) {
+  if (!shell?.walk?.active) return;
+  shell.nav = shell.nav || {};
+  const now = performance.now();
+  shell.nav.hudPaintAt = now;
+  shell.nav.minimapAt = now;
   paintNavHud(shell);
+  drawMinimap(shell);
 }
 
 export function paintNavHud(shell) {

@@ -68,15 +68,15 @@ import { applyAvatarLook, buildAvatar, poseAvatar } from "./avatar.mjs";
 import {
   applyDayPhase,
   destinationForRecord,
-  drawMinimap,
-  ensureWalkGraph,
+  maybeDrawMinimap,
+  maybeReplanWalkRoute,
   paintNavHud,
+  refreshWalkNavChrome,
   rebuildRouteLine,
   setWalkDestination,
   startFlyTo,
   updateWalkNavigation,
 } from "./map-extras.mjs";
-import { planWalkRoute } from "./nav.mjs";
 import { QUALITY_KEY, resolveTier, tierSettings } from "./quality.mjs";
 import { gridMeshHeight } from "./dressing.mjs";
 import {
@@ -2006,7 +2006,8 @@ function paintWalkUi(shell) {
   }
   if (shell.crosshair) shell.crosshair.hidden = !on;
   if (shell.minimap) shell.minimap.hidden = !on;
-  if (shell.navHud) paintNavHud(shell);
+  if (on) refreshWalkNavChrome(shell);
+  else if (shell.navHud) paintNavHud(shell);
   if (shell.jumpBtn) {
     syncJumpButton(shell);
     shell.jumpBtn.setAttribute("aria-label", copy.jump);
@@ -2375,12 +2376,8 @@ function stepWalk(shell) {
   });
   walk.jumpQueued = false;
   const travelled = Math.hypot(walk.x - beforeX, walk.z - beforeZ);
+  maybeReplanWalkRoute(shell);
   updateWalkNavigation(shell);
-  if (shell.nav?.dest && travelled > 8) {
-    const graph = ensureWalkGraph(shell);
-    shell.nav.route = planWalkRoute(graph, walk.x, walk.z, shell.nav.dest.x, shell.nav.dest.z);
-    rebuildRouteLine(shell);
-  }
   const keyLook = LOOK_KEY_RPS * dt;
   if (walk.held.has("look-left")) walk.yaw = wrapYaw(walk.yaw - keyLook);
   if (walk.held.has("look-right")) walk.yaw = wrapYaw(walk.yaw + keyLook);
@@ -2684,7 +2681,7 @@ function tick() {
   keepAbove();
   shell.renderer.render(shell.scene, shell.camera);
   layoutLabels();
-  if (shell.walk && shell.walk.active) drawMinimap(shell);
+  if (shell.walk && shell.walk.active) maybeDrawMinimap(shell);
   if (tweening || changed || shell.interacting || walking) poke();
 }
 
@@ -2953,7 +2950,7 @@ function makeRenderer(shell) {
   }
 }
 
-async function buildScene(shell) {
+function buildScene(shell) {
   applyQuality(shell);
   const renderer = makeRenderer(shell);
   renderer.setPixelRatio(maxPixelRatio(shell) * (shell.qualityKnobs?.pixelRatioMul ?? 1));
@@ -3005,13 +3002,10 @@ async function buildScene(shell) {
   shell.facadeMaterials = [];
   shell.surfaceMaterials = [];
   installAtmosphere(shell);
+  shell.status.hidden = true;
   buildTerrain(shell);
-  await nextPaint();
   buildCampusLayers(shell);
-  ensureWalkGraph(shell);
-  await nextPaint();
   buildBuildings(shell);
-  await nextPaint();
   shell.avatar = buildAvatar();
   applyAvatarLook(shell.avatar, avatarKind(browserStore));
   scene.add(shell.avatar.group);
@@ -3030,7 +3024,6 @@ async function buildScene(shell) {
   resize();
   frameCampus();
   controls.update();
-  shell.status.hidden = true;
   poke();
   requestAnimationFrame(() => {
     if (session === shell) resize();
@@ -3876,14 +3869,13 @@ export async function open(opts) {
   bind(shell, document, "fullscreenchange", () => { if (session) paintChrome(session); });
   mountDirectory(shell);
   try {
-    const [terrain, poi, layers, schematic] = await Promise.all([
+    const [terrain, poi, layers, schematic, osm] = await Promise.all([
       fetchJson("campus-terrain.json"),
       fetchJson("campus-poi-directory.json"),
       fetchJson("osm-campus-layers.json"),
       fetchJson("schematic-buildings.json"),
+      fetchJson("osm-buildings.json"),
     ]);
-    await nextPaint();
-    const osm = await fetchJson("osm-buildings.json");
     if (gen !== bootGen || session !== shell) return;
     shell.osm = osm;
     shell.terrain = terrain;
@@ -3904,7 +3896,7 @@ export async function open(opts) {
     await nextPaint();
     if (gen !== bootGen || session !== shell) return;
     try {
-      await buildScene(shell);
+      buildScene(shell);
     } catch (err) {
       showFallback(shell, err);
     }

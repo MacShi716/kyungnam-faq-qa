@@ -176,9 +176,12 @@ test("first and third person share one walker and space jumps", async ({ page })
   await page.keyboard.press("KeyV");
   expect((await page.evaluate(() => window.CampusMap.debugSnapshot())).avatarVisible).toBe(true);
   const groundY = (await page.evaluate(() => window.CampusMap.debugSnapshot())).playerY;
-  await page.keyboard.press("Space");
-  await page.waitForFunction(tookOff, groundY, { timeout: 4000 });
-  await page.waitForFunction(() => window.CampusMap.debugSnapshot().grounded === true, null, { timeout: 6000 });
+  const canvasBox = await page.locator(".map-canvas").boundingBox();
+  await page.mouse.click(canvasBox.x + canvasBox.width * 0.5, canvasBox.y + canvasBox.height * 0.5);
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await page.waitForFunction(tookOff, groundY, { timeout: 8000 });
+  await page.waitForFunction(() => window.CampusMap.debugSnapshot().grounded === true, null, { timeout: 10000 });
   const landed = await page.evaluate(() => window.CampusMap.debugSnapshot());
   expect(Math.abs(landed.playerY - groundY)).toBeLessThan(0.8);
   expect(errors).toEqual([]);

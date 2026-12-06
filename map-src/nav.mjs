@@ -82,7 +82,7 @@ function nearestOnSegment(px, pz, ax, az, bx, bz) {
   return { x, z, t, d: dist2d(px, pz, x, z) };
 }
 
-function snapPoint(graph, x, z) {
+export function snapPoint(graph, x, z) {
   let best = null;
   for (const edge of graph.edges || []) {
     const a = graph.nodeById.get(edge[0]);
