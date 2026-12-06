@@ -21,7 +21,7 @@ export const AVATAR_HEIGHT_M = 1.86;
 function part(geometry, color) {
   const mesh = new THREE.Mesh(
     geometry,
-    new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.04, flatShading: true }),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.04, flatShading: false }),
   );
   mesh.castShadow = false;
   mesh.receiveShadow = true;

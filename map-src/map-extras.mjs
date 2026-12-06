@@ -64,30 +64,29 @@ function disposeRoute(shell) {
 export function rebuildRouteLine(shell) {
   disposeRoute(shell);
   if (!shell.scene || !shell.nav?.route?.points?.length) return;
-  const elevated = [];
   const sample = (x, z) => (shell.sampleHeight ? shell.sampleHeight(x, z) : sampleTerrainY(shell.terrain, x, z));
+  const pts = [];
   for (const [x, z] of shell.nav.route.points) {
-    elevated.push(x, sample(x, z) + 0.35, z);
+    pts.push(new THREE.Vector3(x, sample(x, z) + 0.55, z));
   }
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute("position", new THREE.Float32BufferAttribute(elevated, 3));
+  if (pts.length < 2) return;
   const onNet = shell.nav.route.onNetwork;
-  const mat = new THREE.LineDashedMaterial({
+  const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.15);
+  const tubularSegments = Math.max(12, pts.length * 6);
+  const geom = new THREE.TubeGeometry(curve, tubularSegments, onNet ? 0.42 : 0.34, 8, false);
+  const mat = new THREE.MeshBasicMaterial({
     color: onNet ? 0x2ec4b6 : 0xff8c42,
-    dashSize: onNet ? 6 : 3,
-    gapSize: onNet ? 3 : 2,
-    linewidth: 1,
     transparent: true,
-    opacity: onNet ? 0.92 : 0.78,
+    opacity: onNet ? 0.9 : 0.82,
     depthTest: true,
+    depthWrite: false,
   });
-  const line = new THREE.Line(geom, mat);
-  line.computeLineDistances();
-  line.renderOrder = 5;
-  line.raycast = () => {};
-  if (!onNet) line.userData.fallback = true;
-  shell.scene.add(line);
-  shell.navLine = line;
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.renderOrder = 14;
+  mesh.raycast = () => {};
+  if (!onNet) mesh.userData.fallback = true;
+  shell.scene.add(mesh);
+  shell.navLine = mesh;
 }
 
 export function maybeReplanWalkRoute(shell) {

@@ -78,6 +78,7 @@ import {
   updateWalkNavigation,
 } from "./map-extras.mjs";
 import { QUALITY_KEY, resolveTier, tierSettings } from "./quality.mjs";
+import { applyWalkCameraFade, resetWalkCameraFade, walkCameraClear } from "./walk-camera.mjs";
 import { gridMeshHeight } from "./dressing.mjs";
 import {
   avatarKind,
@@ -339,19 +340,20 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-stick[hidden]{display:none !important}
 .map-stick-base{position:relative;width:104px;height:104px;border-radius:50%;background:rgba(18,24,30,.28);border:1px solid rgba(57,185,197,.5)}
 .map-stick-knob{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:rgba(57,185,197,.8)}
-.map-look-hint{position:absolute;z-index:6;top:56px;left:50%;transform:translateX(-50%);margin:0;padding:4px 10px;border-radius:8px;background:rgba(18,24,30,.5);color:#f4f7fb;font-size:12px;line-height:1.3;pointer-events:none;white-space:nowrap}
+.map-look-hint{position:absolute;z-index:6;top:92px;left:50%;transform:translateX(-50%);margin:0;padding:4px 10px;border-radius:8px;background:rgba(18,24,30,.5);color:#f4f7fb;font-size:12px;line-height:1.3;pointer-events:none;white-space:nowrap;transition:opacity .45s ease}
+.map-look-hint.is-fading{opacity:0}
 .map-modal.is-narrow .map-look-hint{display:none}
 .map-crosshair{position:absolute;left:50%;top:50%;z-index:13;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;opacity:.92}
 .map-crosshair[hidden]{display:none !important}
 .map-crosshair::before,.map-crosshair::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 .map-crosshair::before{left:10px;top:0;width:2px;height:22px}
 .map-crosshair::after{top:10px;left:0;height:2px;width:22px}
-.map-nav-hud{position:absolute;z-index:13;top:68px;left:50%;transform:translateX(-50%);margin:0;padding:7px 12px;border-radius:999px;background:rgba(12,18,24,.78);color:#f4f7fb;font-size:12px;font-weight:600;line-height:1.2;pointer-events:none;white-space:nowrap;border:1px solid rgba(255,255,255,.16)}
+.map-nav-hud{position:absolute;z-index:13;top:46px;left:50%;transform:translateX(-50%);margin:0;padding:7px 12px;border-radius:999px;background:rgba(12,18,24,.82);color:#f4f7fb;font-size:12px;font-weight:600;line-height:1.2;pointer-events:none;white-space:nowrap;border:1px solid rgba(255,255,255,.16);box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .map-nav-hud[hidden]{display:none !important}
 .map-minimap{position:absolute;z-index:12;top:58px;right:max(10px,env(safe-area-inset-right));width:108px;height:108px;border-radius:12px;touch-action:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .map-minimap[hidden]{display:none !important}
 .map-modal.is-narrow .map-minimap{top:auto;bottom:calc(118px + env(safe-area-inset-bottom));right:12px;width:96px;height:96px}
-.map-modal.is-narrow .map-nav-hud{top:56px;font-size:11px;padding:6px 10px}
+.map-modal.is-narrow .map-nav-hud{top:44px;font-size:11px;padding:6px 10px}
 .map-quality{display:none;flex-direction:column;gap:4px;padding:4px 2px 6px;color:var(--ink)}
 .map-quality-label{font-size:.78rem;font-weight:650}
 .map-quality-row{display:flex;flex-wrap:wrap;gap:6px}
@@ -1992,8 +1994,10 @@ function paintWalkUi(shell) {
     shell.stick.setAttribute("aria-label", copy.move);
   }
   if (shell.lookHint) {
-    shell.lookHint.hidden = !on;
-    shell.lookHint.textContent = copy.lookHint;
+    const now = performance.now();
+    const hintLive = on && now < (walk.hintUntil || 0);
+    shell.lookHint.hidden = !hintLive;
+    if (hintLive) shell.lookHint.textContent = copy.lookHint;
   }
   if (shell.touchHint) {
     shell.touchHint.hidden = !on;
@@ -2103,12 +2107,16 @@ function thirdPersonCamera(shell) {
   const look = lookVector(walk.yaw, walk.pitch);
   const reach = isTouchControl(shell) ? 5.2 : THIRD_DISTANCE_M;
   const eyeY = walk.y + EYE_M + 0.55;
-  for (let d = reach; d >= 1.2; d -= 0.25) {
+  const eyeX = walk.x;
+  const eyeZ = walk.z;
+  const eyeH = walk.y + EYE_M;
+  for (let d = reach; d >= 2.6; d -= 0.25) {
     const x = walk.x - look.x * d;
     const y = eyeY - look.y * d;
     const z = walk.z - look.z * d;
     if (y < surfaceY(shell, x, z) + 0.45) continue;
     if (insideBuilding(shell, x, z, y)) continue;
+    if (!walkCameraClear(shell, x, y, z, eyeX, eyeH, eyeZ)) continue;
     return {
       x,
       y,
@@ -2118,9 +2126,9 @@ function thirdPersonCamera(shell) {
       tz: z + look.z * 30,
     };
   }
-  const x = walk.x - look.x * 1.2;
+  const x = walk.x - look.x * 2.6;
   const y = eyeY;
-  const z = walk.z - look.z * 1.2;
+  const z = walk.z - look.z * 2.6;
   return { x, y, z, tx: x + look.x * 30, ty: y + look.y * 30, tz: z + look.z * 30 };
 }
 
@@ -2187,6 +2195,7 @@ function startWalk(shell, x, z, yaw, pitch, focusId) {
   walk.sprint = false;
   walk.jumpQueued = false;
   walk.t = performance.now();
+  walk.hintUntil = walk.t + 5200;
   shell.lockFailed = false;
   if (shell.knob) shell.knob.style.transform = "translate(0px, 0px)";
   shell.controls.enabled = false;
@@ -2232,6 +2241,7 @@ function exitWalk(shell) {
   if (document.pointerLockElement === shell.canvas) document.exitPointerLock?.();
   shell.locked = false;
   shell.root.classList.remove("is-locked");
+  resetWalkCameraFade(shell);
   paintAvatar(shell);
   paintWalkUi(shell);
   layoutLabels();
@@ -2276,6 +2286,13 @@ function toggleWalk() {
   shell.camera.getWorldDirection(dir);
   const spot = shell.controls.target;
   const yaw = yawFromDirection(dir.x, dir.z);
+  if (shell.selectedId) {
+    const picked = shell.buildings.find((item) => item.osmId === shell.selectedId);
+    if (picked) {
+      walkToBuilding(picked);
+      return;
+    }
+  }
   const ground = renderedSurfaceY(shell, shell.camera.position.x, shell.camera.position.z);
   const fromOverview = shell.camera.position.y > ground + 80;
   if (fromOverview) {
@@ -2291,10 +2308,6 @@ function toggleWalk() {
     }
     const opened = backOffWall(shell, x, z, yaw);
     startWalk(shell, opened.x, opened.z, yaw, level, null);
-    if (shell.selectedId) {
-      const picked = shell.buildings.find((item) => item.osmId === shell.selectedId);
-      if (picked) setWalkDestination(shell, destinationForRecord(shell, picked));
-    }
     return;
   }
   const look = { x: Math.sin(yaw), z: -Math.cos(yaw) };
@@ -2306,10 +2319,6 @@ function toggleWalk() {
     z = cleared.z;
   }
   startWalk(shell, x, z, yaw, 0.05, null);
-  if (shell.selectedId) {
-    const picked = shell.buildings.find((item) => item.osmId === shell.selectedId);
-    if (picked) setWalkDestination(shell, destinationForRecord(shell, picked));
-  }
 }
 
 function walkToBuilding(record) {
@@ -2677,8 +2686,13 @@ function tick() {
   shell.raf = 0;
   const tweening = stepTween();
   const walking = stepWalk(shell);
+  if (shell.walk?.active && shell.lookHint && !shell.lookHint.hidden && performance.now() > (shell.walk.hintUntil || 0)) {
+    shell.lookHint.hidden = true;
+  }
   const changed = shell.controls && shell.controls.enabled ? shell.controls.update() : false;
   keepAbove();
+  if (shell.walk?.active && shell.walk.view === VIEW_THIRD) applyWalkCameraFade(shell);
+  else resetWalkCameraFade(shell);
   shell.renderer.render(shell.scene, shell.camera);
   layoutLabels();
   if (shell.walk && shell.walk.active) maybeDrawMinimap(shell);

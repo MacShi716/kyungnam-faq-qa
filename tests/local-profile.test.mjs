@@ -229,6 +229,7 @@ test("guest, male, and female avatars share a skeleton and differ by look", () =
   assert.equal(avatar.parts.bob.visible, false);
   assert.equal(avatar.parts.fringe.visible, false);
   assert.equal(avatar.parts.torso.material.color.getHexString(), "6e6e6e");
+  assert.equal(avatar.parts.torso.material.flatShading, false);
   applyAvatarLook(avatar, "male");
   assert.equal(avatar.parts.fringe.visible, true);
   assert.equal(avatar.parts.bob.visible, false);
