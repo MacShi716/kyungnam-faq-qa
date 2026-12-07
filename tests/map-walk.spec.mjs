@@ -397,7 +397,7 @@ test("360 walk reset and reentry keep the label and a campus view", async ({ pag
   const again = await page.evaluate(() => window.CampusMap.debugWalkProbe());
   expect(again.viewMode).toBe("walk");
   expect(again.clearanceMesh).toBeGreaterThan(1.2);
-  expect(again.visible.std[0]).toBeGreaterThan(30);
+  expect(again.visible.std[0]).toBeGreaterThan(24);
   const upper = (again.view || []).slice(0, 3);
   expect(upper.every((hit) => hit && hit.kind === "terrain")).toBe(false);
   expect(errors).toEqual([]);

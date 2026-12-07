@@ -368,7 +368,7 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-modal.is-narrow .map-lock-hint{display:none !important}
 .map-touch-hint{position:absolute;z-index:13;left:50%;top:48px;transform:translateX(-50%);margin:0;padding:4px 8px;border-radius:8px;background:rgba(18,24,30,.55);color:#f4f7fb;font-size:11px;line-height:1.3;pointer-events:none;white-space:normal;text-align:center;display:none;max-width:min(240px,calc(100% - 136px));box-sizing:border-box}
 .map-touch-hint[hidden]{display:none !important}
-.map-modal.is-narrow.walk-active .map-touch-hint{display:block}
+.map-modal.is-narrow.walk-active .map-touch-hint{display:block;top:78px;max-width:min(220px,calc(100% - 24px))}
 .map-jump{position:absolute;z-index:13;right:calc(16px + env(safe-area-inset-right));bottom:calc(44px + 32px + 18px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:1px solid rgba(57,185,197,.55);background:rgba(18,24,30,.55);color:#f4f7fb;font:600 12px/1.1 inherit;display:none;align-items:center;justify-content:center;padding:0;touch-action:none;pointer-events:auto;backdrop-filter:blur(6px);box-shadow:0 2px 12px rgba(0,0,0,.25)}
 .map-jump[hidden]{display:none !important}
 .map-modal.is-narrow.walk-active .map-jump{display:flex;bottom:calc(var(--walk-summary) + 32px + 18px + env(safe-area-inset-bottom))}
@@ -2110,32 +2110,33 @@ function renderedSurfaceY(shell, x, z) {
 
 function thirdPersonCamera(shell) {
   const walk = shell.walk;
-  const look = lookVector(walk.yaw, walk.pitch);
-  const reach = isTouchControl(shell) ? 5.2 : THIRD_DISTANCE_M;
-  const eyeY = walk.y + EYE_M + 0.55;
-  const eyeX = walk.x;
-  const eyeZ = walk.z;
+  const aimY = walk.y + 1.02;
+  const boomPitch = Math.max(walk.pitch, -0.32);
+  const look = lookVector(walk.yaw, boomPitch);
+  const reach = isTouchControl(shell) ? THIRD_DISTANCE_M + 1.0 : THIRD_DISTANCE_M;
+  const minReach = 4.6;
+  const lift = 1.35;
   const eyeH = walk.y + EYE_M;
-  for (let d = reach; d >= 2.6; d -= 0.25) {
+  for (let d = reach; d >= minReach; d -= 0.22) {
     const x = walk.x - look.x * d;
-    const y = eyeY - look.y * d;
+    const y = aimY - look.y * d + lift;
     const z = walk.z - look.z * d;
-    if (y < surfaceY(shell, x, z) + 0.45) continue;
+    if (y < surfaceY(shell, x, z) + 0.55) continue;
     if (insideBuilding(shell, x, z, y)) continue;
-    if (!walkCameraClear(shell, x, y, z, eyeX, eyeH, eyeZ)) continue;
+    if (!walkCameraClear(shell, x, y, z, walk.x, eyeH, walk.z)) continue;
     return {
       x,
       y,
       z,
-      tx: x + look.x * 30,
-      ty: y + look.y * 30,
-      tz: z + look.z * 30,
+      tx: walk.x + look.x * 6,
+      ty: aimY,
+      tz: walk.z + look.z * 6,
     };
   }
-  const x = walk.x - look.x * 2.6;
-  const y = eyeY;
-  const z = walk.z - look.z * 2.6;
-  return { x, y, z, tx: x + look.x * 30, ty: y + look.y * 30, tz: z + look.z * 30 };
+  const x = walk.x - look.x * minReach;
+  const y = aimY + lift * 0.45;
+  const z = walk.z - look.z * minReach;
+  return { x, y, z, tx: walk.x + look.x * 6, ty: aimY, tz: walk.z + look.z * 6 };
 }
 
 function paintAvatar(shell) {
@@ -2201,7 +2202,8 @@ function startWalk(shell, x, z, yaw, pitch, focusId) {
   walk.sprint = false;
   walk.jumpQueued = false;
   walk.t = performance.now();
-  walk.hintUntil = walk.t + 5200;
+  const narrow = shell.root.classList.contains("is-narrow");
+  walk.hintUntil = walk.t + (narrow ? 3000 : 5200);
   shell.lockFailed = false;
   if (shell.knob) shell.knob.style.transform = "translate(0px, 0px)";
   shell.controls.enabled = false;
@@ -2596,6 +2598,24 @@ function stepTween() {
   return true;
 }
 
+function labelOccludedInWalk(shell, record, world) {
+  if (!shell.walk?.active || !shell.camera) return false;
+  const origin = shell.camera.position;
+  const dist = origin.distanceTo(world);
+  if (dist < 1.5) return false;
+  if (dist > 100) return true;
+  const dir = world.clone().sub(origin);
+  dir.multiplyScalar(1 / dist);
+  const ray = new THREE.Raycaster(origin, dir, 0.25, dist - 0.45);
+  const meshes = [];
+  for (const other of shell.buildings) {
+    if (other.osmId === record.osmId || !other.group) continue;
+    meshes.push(other.group);
+  }
+  if (!meshes.length) return false;
+  return ray.intersectObjects(meshes, true).length > 0;
+}
+
 function obstacleBoxes(shell) {
   const stage = shell.stage.getBoundingClientRect();
   const boxes = [];
@@ -2634,7 +2654,9 @@ function layoutLabels() {
     const text = labelText(record, shell.lang);
     if (!text) continue;
     const anchor = record.labelAnchor || record.centroid;
-    const point = new THREE.Vector3(anchor.x, record.seat.baseY + SCHEMATIC_HEIGHT_M + 4.2, anchor.z);
+    const world = new THREE.Vector3(anchor.x, record.seat.baseY + SCHEMATIC_HEIGHT_M + 4.2, anchor.z);
+    if (labelOccludedInWalk(shell, record, world)) continue;
+    const point = world.clone();
     point.project(shell.camera);
     if (point.z > 1) continue;
     const size = measureLabel(text);
@@ -3746,6 +3768,34 @@ export function debugAvatarProbe() {
     pos: [shell.avatar.group.position.x, shell.avatar.group.position.y, shell.avatar.group.position.z],
     visible: shell.avatar.group.visible,
   };
+}
+
+/** Portrait frame for screenshots: third-person avatar facing camera. */
+export function debugAvatarFrontView() {
+  const shell = session;
+  if (!shell?.camera || !shell.walk || !shell.avatar) return false;
+  const walk = shell.walk;
+  walk.active = true;
+  walk.view = VIEW_THIRD;
+  walk.yaw = 0;
+  walk.pitch = -0.12;
+  syncWalkCamera(shell);
+  const aimY = walk.y + 0.94;
+  const dist = 4.8;
+  const yaw = walk.yaw;
+  shell.camera.position.set(
+    walk.x - Math.sin(yaw) * dist,
+    aimY + 0.1,
+    walk.z + Math.cos(yaw) * dist,
+  );
+  shell.camera.lookAt(walk.x, aimY, walk.z);
+  if (shell.controls) {
+    shell.controls.target.set(walk.x, aimY, walk.z);
+    shell.controls.enabled = false;
+  }
+  paintAvatar(shell);
+  if (shell.renderer) shell.renderer.render(shell.scene, shell.camera);
+  return true;
 }
 
 export function debugPlaceWalk(x, z) {

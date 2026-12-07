@@ -67,17 +67,26 @@ export function rebuildRouteLine(shell) {
   const sample = (x, z) => (shell.sampleHeight ? shell.sampleHeight(x, z) : sampleTerrainY(shell.terrain, x, z));
   const pts = [];
   for (const [x, z] of shell.nav.route.points) {
-    pts.push(new THREE.Vector3(x, sample(x, z) + 0.55, z));
+    pts.push(new THREE.Vector3(x, sample(x, z) + 0.42, z));
+  }
+  if (pts.length < 2) return;
+  if (shell.walk?.active) {
+    while (pts.length > 2) {
+      const head = pts[0];
+      const d = Math.hypot(head.x - shell.walk.x, head.z - shell.walk.z);
+      if (d >= 2.8) break;
+      pts.shift();
+    }
   }
   if (pts.length < 2) return;
   const onNet = shell.nav.route.onNetwork;
   const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.15);
   const tubularSegments = Math.max(12, pts.length * 6);
-  const geom = new THREE.TubeGeometry(curve, tubularSegments, onNet ? 0.42 : 0.34, 8, false);
+  const geom = new THREE.TubeGeometry(curve, tubularSegments, onNet ? 0.34 : 0.3, 6, false);
   const mat = new THREE.MeshBasicMaterial({
-    color: onNet ? 0x2ec4b6 : 0xff8c42,
+    color: onNet ? 0x3d9e96 : 0xff8c42,
     transparent: true,
-    opacity: onNet ? 0.9 : 0.82,
+    opacity: onNet ? 0.58 : 0.52,
     depthTest: true,
     depthWrite: false,
   });
