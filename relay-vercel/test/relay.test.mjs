@@ -201,7 +201,7 @@ test("rejected inputs never call upstream", async () => {
   });
   assert.equal((await handle(post({ question: "" }))).status, 400);
   assert.equal((await handle(post({ question: "x".repeat(MAX_QUESTION_CHARS + 1) }))).status, 400);
-  assert.equal((await handle(post({ question: "hello", lang: "en" }))).status, 400);
+  assert.equal((await handle(post({ question: "hello", lang: "fr" }))).status, 400);
   assert.equal((await handle(post("not-json"))).status, 400);
   assert.equal((await handle(new Request("https://relay.example/api/ask", {
     method: "POST",
@@ -414,4 +414,41 @@ test("a full multi-turn body fits, and a larger body never calls upstream", asyn
   }));
   assert.equal(oversized.status, 413);
   assert.equal(calls, 1);
+});
+
+test("English lang is accepted and omits FAQ context when absent", async () => {
+  let user = "";
+  const handle = relay(async (_url, init) => {
+    const sent = JSON.parse(init.body);
+    user = sent.messages.at(-1).content;
+    assert.match(sent.messages[0].content, /简体中文/);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  });
+  const res = await handle(post({ question: "Where is the library?", lang: "en" }));
+  assert.equal(res.status, 200);
+  assert.equal(user, "Where is the library?");
+});
+
+test("faq_context is sanitized and prepended for upstream", async () => {
+  let user = "";
+  const handle = relay(async (_url, init) => {
+    user = JSON.parse(init.body).messages.at(-1).content;
+    return new Response(JSON.stringify({ choices: [{ message: { content: "답" } }] }), { status: 200 });
+  });
+  const res = await handle(
+    post({
+      question: "기숙사 비용?",
+      lang: "ko",
+      faq_context: [
+        { id: "F07", question: "기숙사 신청", excerpt: "한마생활관 안내" },
+        { id: "bad", question: "skip" },
+        { id: "F99", question: "x".repeat(500), excerpt: "y".repeat(500) },
+      ],
+    }),
+  );
+  assert.equal(res.status, 200);
+  assert.match(user, /공식 FAQ/);
+  assert.match(user, /\[F07\]/);
+  assert.match(user, /질문: 기숙사 비용\?/);
+  assert.doesNotMatch(user, /\[bad\]/);
 });

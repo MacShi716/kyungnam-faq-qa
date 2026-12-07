@@ -1,4 +1,5 @@
 import { seoulContextBlock } from "../../lib/clock-seoul.mjs";
+import { sanitizeFaqContext, userMessageWithFaqContext } from "../../lib/faq-context.mjs";
 
 export const UPSTREAM_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
 export const MODEL = "glm-4-flash";
@@ -200,10 +201,12 @@ export function createRelay(options = {}) {
     }
     let lang = data.lang;
     if (lang == null || lang === "") lang = "zh";
-    if (lang !== "zh" && lang !== "ko") {
+    if (lang !== "zh" && lang !== "ko" && lang !== "en") {
       return json(400, { error: "invalid_lang" }, origin);
     }
     const history = sanitizeHistory(data.history);
+    const faqContext = sanitizeFaqContext(data.faq_context);
+    const userContent = userMessageWithFaqContext(question, faqContext, lang);
 
     const apiKey = env.ZHIPU_API_KEY;
     if (typeof apiKey !== "string" || !apiKey.trim()) {
@@ -225,7 +228,7 @@ export function createRelay(options = {}) {
           messages: [
             { role: "system", content: systemPrompt(lang, now()) },
             ...history,
-            { role: "user", content: question },
+            { role: "user", content: userContent },
           ],
           temperature: TEMPERATURE,
           max_tokens: MAX_OUTPUT_TOKENS,
