@@ -78,10 +78,7 @@ async function avatarFront(browser) {
   await pickDestination(page);
   await page.locator(".map-toolbar [data-map-action='walk']").click();
   await page.waitForFunction(() => window.CampusMap?.debugWalkState?.()?.active, null, { timeout: 15000 });
-  await page.evaluate(() => {
-    window.CampusMap.debugPlaceWalk(-24, -118);
-    window.CampusMap.debugAvatarFrontView();
-  });
+  await page.evaluate(() => window.CampusMap.debugAvatarFrontView());
   await page.waitForTimeout(250);
   await shot(page, "avatar-front.png");
   await page.close();

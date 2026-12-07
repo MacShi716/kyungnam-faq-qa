@@ -3782,15 +3782,19 @@ export function debugAvatarFrontView() {
   walk.view = VIEW_THIRD;
   walk.yaw = 0;
   walk.pitch = -0.08;
-  const aimY = walk.y + 0.94;
-  const dist = 4.6;
-  const yaw = walk.yaw;
+  const aimY = walk.y + 0.92;
+  const dist = 3.6;
+  walk.yaw = 0;
+  walk.pitch = 0;
+  const yaw = 0;
+  shell.camera.fov = 52;
+  shell.camera.updateProjectionMatrix();
   shell.camera.position.set(
     walk.x + Math.sin(yaw) * dist,
-    aimY + 0.08,
+    aimY + 0.05,
     walk.z - Math.cos(yaw) * dist,
   );
-  shell.camera.lookAt(walk.x, aimY, walk.z);
+  shell.camera.lookAt(walk.x, aimY - 0.02, walk.z);
   if (shell.controls) {
     shell.controls.target.set(walk.x, aimY, walk.z);
     shell.controls.enabled = false;
