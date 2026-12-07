@@ -21,7 +21,7 @@ const RIBBON = new Set([
 ]);
 
 export const ARCHETYPE_COLOR = Object.freeze({
-  crimson: { mass: 0xc92a2a, roof: 0x3a1818, skirt: 0x9b1c1c, edge: 0xc92a2a, bay: 3.4, floor: 3.5 },
+  crimson: { mass: 0xd45656, roof: 0x4a2020, skirt: 0xb03838, edge: 0xc92a2a, bay: 3.4, floor: 3.5 },
   limestone: { mass: 0xc6ccd1, roof: 0xb7bec4, skirt: 0x929da6, edge: 0x8e98a1, bay: 4.2, floor: 3.8 },
   ribbon: { mass: 0xc6ccd1, roof: 0xb7bec4, skirt: 0x929da6, edge: 0x8e98a1, bay: 3.3, floor: 3.6 },
   brick: { mass: 0xc6ccd1, roof: 0xb7bec4, skirt: 0x929da6, edge: 0x8e98a1, bay: 3.8, floor: 3.5 },

@@ -22,7 +22,7 @@ test("protected map sources stay byte-identical", () => {
 });
 
 test("official floors enrich the directory without moving verified geometry", () => {
-  assert.equal(poi.entries.length, 51);
+  assert.equal(poi.entries.length, 52);
   assert.equal(poi.entries.reduce((sum, entry) => sum + (entry.floors || []).length, 0), 68);
   assert.equal(poi.entries.filter((entry) => (entry.floors || []).length).length, 27);
   const original = poi.entries.filter((entry) => /^F(4[1-9]|5\d|6\d|7\d|8[0-6])$/.test(entry.faqId));
@@ -53,7 +53,8 @@ test("official floors enrich the directory without moving verified geometry", ()
   assert.equal(poi.entries.find((entry) => entry.entryId === "OSM-1062071802").osmBuildingIds.length, 0);
   assert.equal(poi.entries.find((entry) => entry.entryId === "OSM-1062063659").osmBuildingIds.length, 0);
   const linked = new Set(poi.entries.flatMap((entry) => entry.osmBuildingIds || []));
-  assert.equal(linked.size, 17);
+  assert.deepEqual(poi.entries.find((entry) => entry.entryId === "OSM-1062069659").osmBuildingIds, [1062069659]);
+  assert.equal(linked.size, 18);
   assert.equal(osm.buildings.length, 25);
 });
 

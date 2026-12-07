@@ -4353,6 +4353,39 @@
     },
     {
       "faqId": "",
+      "entryId": "OSM-1062069659",
+      "nameKo": "경남은행",
+      "nameZh": "庆南银行",
+      "labelKo": "경남은행",
+      "labelZh": "庆南银行",
+      "category": "landmark",
+      "osmBuildingIds": [
+        1062069659
+      ],
+      "spatialStatus": "mapped",
+      "positionXZ": null,
+      "sourceUrls": [
+        "https://www.openstreetmap.org/way/1062069659"
+      ],
+      "sourceCheckedAt": "2026-12-07",
+      "textKo": "OSM에 표기된 경남은행(영문 BNK Kyongnam Bank) 지점입니다. FAQ와 합치지 않았으며 영업시간·전화·층별 정보는 넣지 않았습니다.",
+      "textZh": "OpenStreetMap 标注的庆南银行（英文 BNK Kyongnam Bank）网点；未合并 FAQ，未填写营业时间、电话或楼层信息。",
+      "provenance": "OpenStreetMap building outline and name tags; map-only POI without FAQ merge",
+      "summaryZh": "OpenStreetMap 标注的庆南银行（BNK Kyongnam Bank）；未关联 FAQ。",
+      "summaryKo": "OSM 표기 경남은행(BNK Kyongnam Bank)이며 연결된 FAQ는 없습니다.",
+      "facilitiesZh": [],
+      "facilitiesKo": [],
+      "phones": [],
+      "officialUrls": [],
+      "highlightRole": "normal",
+      "floors": [],
+      "floorGuideStatus": "not-published-online",
+      "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
+      "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
+      "verificationLevel": "unresolved-osm-name"
+    },
+    {
+      "faqId": "",
       "entryId": "OSM-1062063659",
       "nameKo": "제2경상관",
       "nameZh": "第二经商馆",

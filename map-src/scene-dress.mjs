@@ -190,6 +190,27 @@ function paintBay(kind) {
       g.fillRect(22, y + 34, w - 44, fh - 62);
     } else if (kind === "context") {
       g.fillRect(34, y + 40, 60, fh - 78);
+    } else if (kind === "crimson") {
+      g.fillStyle = "#f2b0b0";
+      g.fillRect(0, y, w, fh);
+      g.strokeStyle = "#d88888";
+      g.lineWidth = 1;
+      for (let row = 8; row < fh; row += 7) {
+        g.beginPath();
+        g.moveTo(0, y + row);
+        g.lineTo(w, y + row);
+        g.stroke();
+      }
+      g.fillStyle = "#f8d8d8";
+      g.fillRect(0, y, w, 16);
+      g.fillStyle = "#e0a0a0";
+      g.fillRect(0, y + fh - 12, w, 12);
+      g.fillStyle = "#5a4848";
+      g.fillRect(14, y + 30, 44, fh - 58);
+      g.fillRect(70, y + 30, 44, fh - 58);
+      g.fillStyle = "#fceeee";
+      g.fillRect(14, y + 28, 44, 3);
+      g.fillRect(70, y + 28, 44, 3);
     } else {
       g.fillRect(16, y + 34, 40, fh - 64);
       g.fillRect(72, y + 34, 40, fh - 64);
@@ -221,7 +242,9 @@ function paintBayMask(kind, lit) {
         ? [[22, 34, w - 44, fh - 62]]
         : kind === "context"
           ? [[34, 40, 60, fh - 78]]
-          : [[16, 34, 40, fh - 64], [72, 34, 40, fh - 64]];
+          : kind === "crimson"
+            ? [[14, 30, 44, fh - 58], [70, 30, 44, fh - 58]]
+            : [[16, 34, 40, fh - 64], [72, 34, 40, fh - 64]];
     windows.forEach((rect, index) => {
       const on = !lit || pattern[(f * 2 + index) % pattern.length];
       if (lit && !on) return;
@@ -1007,11 +1030,16 @@ function listedBuildings(shell) {
 }
 
 function buildTrees(shell, layers) {
-  const trees = placeTrees({
+  let trees = placeTrees({
     terrain: shell.terrain,
     buildings: listedBuildings(shell),
     layers,
   });
+  const factor = shell.qualityKnobs?.treeFactor ?? 1;
+  if (factor < 0.99) {
+    const step = Math.max(1, Math.round(1 / Math.max(0.2, factor)));
+    trees = trees.filter((_, index) => index % step === 0);
+  }
   shell.treeCount = trees.length;
   shell.treePoints = trees;
   if (!trees.length) return;
@@ -1109,7 +1137,10 @@ export function buildRealisticBuildings(shell) {
     });
     const parapet = concatBufs([built.parapetOuter, built.parapetInner, built.parapetTop]);
     const mass = new THREE.Mesh(geoFrom(built.walls), facade);
-    const skirtMesh = new THREE.Mesh(geoFrom(built.skirt), skirtMat);
+    const skirtMesh = new THREE.Mesh(
+      geoFrom(built.skirt),
+      archetype === "crimson" ? facade : skirtMat,
+    );
     const roof = new THREE.Mesh(geoFrom(parapet), parapetMat);
     const gravelMesh = built.gravel.pos.length >= 9 ? new THREE.Mesh(geoFrom(built.gravel), gravelMat) : null;
     const edges = new THREE.LineSegments(
@@ -1213,10 +1244,18 @@ export function paintRealisticBuildings(shell) {
     const skirtHex = paint.skirt;
     for (const mat of record.facades || []) {
       mat.color.setHex(massHex);
-      mat.emissiveIntensity = (dark ? 0.16 : 0.04) + boost;
+      const crimsonGlow = record.archetype === "crimson" ? (dark ? 0.34 : 0.22) : 0;
+      mat.emissiveIntensity = (dark ? 0.16 : 0.04) + boost + crimsonGlow;
     }
     if (record.mass && record.mass.material && record.mass.material.color) record.mass.material.color.setHex(massHex);
-    if (record.skirt && record.skirt.material && record.skirt.material.color) record.skirt.material.color.setHex(skirtHex);
+    if (
+      record.archetype !== "crimson"
+      && record.skirt
+      && record.skirt.material
+      && record.skirt.material.color
+    ) {
+      record.skirt.material.color.setHex(skirtHex);
+    }
     const roofHex = roofPaint(record.osmId, shell.theme);
     if (record.archetype !== "crimson" && record.roof && record.roof.material && record.roof.material.color) {
       record.roof.material.color.setHex(roofHex);
@@ -1226,7 +1265,7 @@ export function paintRealisticBuildings(shell) {
     }
     if (record.edge) {
       record.edge.material.opacity = record.archetype === "crimson"
-        ? (mode === "idle" ? 0.62 : 0.9)
+        ? (mode === "idle" ? 0.34 : 0.72)
         : (mode === "idle" ? 0.07 : 0.28);
     }
     if (record.skirt && record.skirt.material && record.skirt.material.emissive) {

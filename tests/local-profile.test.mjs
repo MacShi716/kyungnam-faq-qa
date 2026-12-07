@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { applyAvatarLook, buildAvatar } from "../map-src/avatar.mjs";
+import { applyAvatarLook, AVATAR_HEIGHT_M, buildAvatar } from "../map-src/avatar.mjs";
 import {
   accountActionVisibility,
   activeProfile,
@@ -228,17 +228,22 @@ test("guest, male, and female avatars share a skeleton and differ by look", () =
   assert.equal(avatar.kind, "guest");
   assert.equal(avatar.parts.bob.visible, false);
   assert.equal(avatar.parts.fringe.visible, false);
-  assert.equal(avatar.parts.torso.material.color.getHexString(), "6e6e6e");
+  assert.equal(avatar.parts.torso.material.color.getHexString(), "7a848e");
+  assert.equal(avatar.parts.torso.material.flatShading, true);
+  const headY = avatar.head.position.y;
+  const headD = (avatar.head.children[0]?.children?.[0]?.geometry?.parameters?.radius || 0.36) * 2;
+  assert.ok(headD / AVATAR_HEIGHT_M >= 0.45, "chibi head should be ~half of body height");
+  assert.ok(headY >= AVATAR_HEIGHT_M * 0.55, "head sits high on a short body");
   applyAvatarLook(avatar, "male");
   assert.equal(avatar.parts.fringe.visible, true);
   assert.equal(avatar.parts.bob.visible, false);
-  assert.equal(avatar.parts.torso.material.color.getHexString(), "2f4f6f");
+  assert.equal(avatar.parts.torso.material.color.getHexString(), "3d6a8a");
   applyAvatarLook(avatar, "female");
   assert.equal(avatar.parts.bob.visible, true);
   assert.equal(avatar.parts.fringe.visible, false);
-  assert.equal(avatar.parts.torso.material.color.getHexString(), "8a6a4a");
-  assert.equal(avatar.parts.pack.material.color.getHexString(), "2c3a4a");
-  assert.equal(avatar.parts.legL.material.color.getHexString(), "2a2a32");
+  assert.equal(avatar.parts.torso.material.color.getHexString(), "a07850");
+  assert.equal(avatar.parts.pack.material.color.getHexString(), "3a4a58");
+  assert.equal(avatar.parts.legL.material.color.getHexString(), "343440");
   applyAvatarLook(avatar, "guest");
   assert.equal(avatar.kind, "guest");
   assert.equal(avatar.parts.bob.visible, false);

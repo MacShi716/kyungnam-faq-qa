@@ -63,10 +63,11 @@ test("configuration stays on one Hobby region and a short function budget", () =
 });
 
 test("system prompts are language-specific and keep the school boundaries", () => {
-  const zh = systemPrompt("zh");
-  const ko = systemPrompt("ko");
+  const fixed = Date.parse("2026-12-06T06:30:00.000Z");
+  const zh = systemPrompt("zh", fixed);
+  const ko = systemPrompt("ko", fixed);
   assert.notEqual(zh, ko);
-  assert.equal(systemPrompt("en"), zh);
+  assert.equal(systemPrompt("en", fixed), zh);
   assert.match(zh, /简体中文/);
   assert.match(zh, /庆尚南道/);
   assert.match(zh, /昌原/);
@@ -108,6 +109,28 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.doesNotMatch(ko, /do not know who the user is/i);
   assert.doesNotMatch(ko, /百科定义/);
   assert.doesNotMatch(ko, /简体中文/);
+  assert.match(zh, /2026-12-06/);
+  assert.match(zh, /星期日/);
+  assert.match(zh, /Asia\/Seoul/);
+  assert.match(zh, /2023/);
+  assert.match(zh, /严禁/);
+  assert.match(ko, /2026-12-06/);
+  assert.match(ko, /일요일/);
+  assert.match(ko, /한국 표준시/);
+});
+
+test("upstream system messages include the Seoul clock block for the request time", async () => {
+  const fixed = Date.parse("2026-12-06T06:30:00.000Z");
+  let prompt = "";
+  const handle = relay(async (_url, init) => {
+    prompt = JSON.parse(init.body).messages[0].content;
+    return new Response(JSON.stringify({ choices: [{ message: { content: "好" } }] }), { status: 200 });
+  }, { now: () => fixed });
+  const res = await handle(post({ question: "今天是星期几", lang: "zh" }));
+  assert.equal(res.status, 200);
+  assert.match(prompt, /2026-12-06/);
+  assert.match(prompt, /星期日/);
+  assert.match(prompt, /15:30/);
 });
 
 test("OPTIONS allows the pages origin and local origins, and rejects others", async () => {

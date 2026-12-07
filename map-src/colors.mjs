@@ -12,7 +12,6 @@ export const NEUTRAL_OSM_IDS = Object.freeze([
   1062063659,
   1062066160,
   1062066666,
-  1062069659,
   1062071802,
   1064495988,
 ]);
@@ -158,7 +157,7 @@ export function materialSet(tint, theme) {
 export function wallPaint(osmId, archetype, tint, theme) {
   const dark = theme === "dark";
   if (archetype === "crimson" || osmId === DESIGN_HALL_ID || String(osmId) === CHANGJO_SCHEMATIC_ID) {
-    return { mass: 0xc92a2a, skirt: 0x9b1c1c, tinted: false };
+    return { mass: 0xd45656, skirt: 0xb03838, tinted: false };
   }
   if (isBrickHall(osmId)) {
     const brick = BRICK[dark ? "dark" : "light"];
@@ -219,9 +218,9 @@ export function paintTokens(kind, osmId, theme, mode) {
   const dark = theme === "dark";
   if (kind === "red") {
     return {
-      mass: 0xc92a2a,
+      mass: 0xd45656,
       roof: mode === "idle" ? 0xef4444 : 0xff5c5c,
-      skirt: 0x9b1c1c,
+      skirt: 0xb03838,
       edge: 0xe03131,
       emissive: 0x6a1414,
       emissiveIntensity: mode === "selected" ? 0.48 : mode === "hover" ? 0.34 : 0.2,
