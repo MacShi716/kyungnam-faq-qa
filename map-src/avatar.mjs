@@ -47,7 +47,7 @@ const LOOKS = {
 /** Visual height of the chibi figure (collision/eye heights use walk.mjs EYE_M). */
 export const AVATAR_HEIGHT_M = 1.38;
 /** Raise the rig so shoe soles meet the walked surface (local feet sit slightly below y=0). */
-export const AVATAR_GROUND_LIFT_M = 0.16;
+export const AVATAR_GROUND_LIFT_M = 0.3;
 
 function toonMat(color) {
   return new THREE.MeshStandardMaterial({

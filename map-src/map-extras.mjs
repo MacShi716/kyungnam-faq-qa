@@ -13,10 +13,11 @@ import { sampleTerrainY } from "./placement.mjs";
 
 const HUD_PAINT_MS = 250;
 const MINIMAP_PAINT_MS = 200;
-const ROUTE_Y_OFFSET_M = 0.07;
-const ROUTE_HALF_WIDTH_M = 0.38;
-const ROUTE_SAMPLE_STEP_M = 1.1;
-const ROUTE_TRIM_M = 2.6;
+const ROUTE_Y_OFFSET_M = 0.11;
+const ROUTE_RADIUS_M = 0.1;
+const ROUTE_SAMPLE_STEP_M = 1.0;
+const ROUTE_TRIM_M = 2.4;
+const ROUTE_MAX_DRAW_M = 42;
 
 function graphSnapKey(graph, x, z) {
   const snap = snapPoint(graph, x, z);
@@ -100,38 +101,41 @@ function trimRouteNearPlayer(shell, pts) {
     if (Math.hypot(p.x - shell.walk.x, p.z - shell.walk.z) >= ROUTE_TRIM_M) break;
     start += 1;
   }
-  return pts.slice(start);
+  let out = pts.slice(start);
+  const wx = shell.walk.x;
+  const wz = shell.walk.z;
+  out = out.filter((p) => Math.hypot(p.x - wx, p.z - wz) <= ROUTE_MAX_DRAW_M);
+  return out;
 }
 
-function buildGroundRibbonGeometry(pts, halfWidth) {
-  const positions = [];
-  const indices = [];
+const SEG_UP = new THREE.Vector3(0, 1, 0);
+
+function buildRouteSegmentGroup(pts, radius, color, opacity, dashed) {
+  const group = new THREE.Group();
+  const scratch = new THREE.Vector3();
   for (let i = 0; i < pts.length - 1; i++) {
+    if (dashed && i % 2 === 1) continue;
     const a = pts[i];
     const b = pts[i + 1];
-    let dx = b.x - a.x;
-    let dz = b.z - a.z;
-    const len = Math.hypot(dx, dz);
-    if (len < 0.08) continue;
-    dx /= len;
-    dz /= len;
-    const px = -dz * halfWidth;
-    const pz = dx * halfWidth;
-    const base = positions.length / 3;
-    positions.push(
-      a.x + px, a.y, a.z + pz,
-      a.x - px, a.y, a.z - pz,
-      b.x + px, b.y, b.z + pz,
-      b.x - px, b.y, b.z - pz,
-    );
-    indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    const len = a.distanceTo(b);
+    if (len < 0.06) continue;
+    const geom = new THREE.CylinderGeometry(radius, radius, len, 5, 1);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthTest: true,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    scratch.subVectors(b, a).multiplyScalar(1 / len);
+    mesh.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    mesh.quaternion.setFromUnitVectors(SEG_UP, scratch);
+    mesh.raycast = () => {};
+    mesh.userData.routeLine = true;
+    group.add(mesh);
   }
-  if (indices.length < 3) return null;
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geom.setIndex(indices);
-  geom.computeVertexNormals();
-  return geom;
+  return group;
 }
 
 export function rebuildRouteLine(shell) {
@@ -141,23 +145,18 @@ export function rebuildRouteLine(shell) {
   pts = trimRouteNearPlayer(shell, pts);
   if (pts.length < 2) return;
   const onNet = shell.nav.route.onNetwork;
-  const geom = buildGroundRibbonGeometry(pts, ROUTE_HALF_WIDTH_M);
-  if (!geom) return;
-  const mat = new THREE.MeshBasicMaterial({
-    color: onNet ? 0x4aada4 : 0xff8c42,
-    transparent: true,
-    opacity: onNet ? 0.72 : 0.55,
-    depthTest: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(geom, mat);
-  mesh.renderOrder = 12;
-  mesh.raycast = () => {};
-  mesh.userData.routeLine = true;
-  if (!onNet) mesh.userData.fallback = true;
-  shell.scene.add(mesh);
-  shell.navLine = mesh;
+  const group = buildRouteSegmentGroup(
+    pts,
+    ROUTE_RADIUS_M,
+    onNet ? 0x4aada4 : 0xff8c42,
+    onNet ? 0.82 : 0.62,
+    !onNet,
+  );
+  if (!group.children.length) return;
+  group.renderOrder = 12;
+  if (!onNet) group.userData.fallback = true;
+  shell.scene.add(group);
+  shell.navLine = group;
 }
 
 export function maybeReplanWalkRoute(shell) {
