@@ -2376,7 +2376,7 @@ function suggestedFaqs(query, lang, limit) {
   }
   function localClockReply(text) {
     if (typeof ClockSeoul === "undefined" || typeof ClockSeoul.localClockAnswer !== "function") return null;
-    const answer = ClockSeoul.localClockAnswer(text, uiLang, new Date());
+    const answer = ClockSeoul.localClockAnswer(text, uiLang, new Date(), history);
     if (!answer) return null;
     return {
       role: "bot",

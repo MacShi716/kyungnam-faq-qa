@@ -112,6 +112,8 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.match(zh, /2026-12-06/);
   assert.match(zh, /星期日/);
   assert.match(zh, /Asia\/Seoul/);
+  assert.match(zh, /2023/);
+  assert.match(zh, /严禁/);
   assert.match(ko, /2026-12-06/);
   assert.match(ko, /일요일/);
   assert.match(ko, /한국 표준시/);
