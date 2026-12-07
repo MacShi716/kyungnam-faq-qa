@@ -46,6 +46,8 @@ const LOOKS = {
 
 /** Visual height of the chibi figure (collision/eye heights use walk.mjs EYE_M). */
 export const AVATAR_HEIGHT_M = 1.38;
+/** Raise the rig so shoe soles meet the walked surface (local feet sit slightly below y=0). */
+export const AVATAR_GROUND_LIFT_M = 0.16;
 
 function toonMat(color) {
   return new THREE.MeshStandardMaterial({
@@ -88,10 +90,10 @@ export function buildAvatar() {
   const body = new THREE.Group();
   body.name = "campus-avatar-body";
 
-  const torso = chibiPart(new THREE.SphereGeometry(0.28, 10, 8), LOOKS.guest.coat, true);
-  torso.root.position.y = 0.46;
-  const pelvis = chibiPart(new THREE.SphereGeometry(0.24, 8, 6), LOOKS.guest.coatDark, false);
-  pelvis.root.position.y = 0.32;
+  const torso = chibiPart(new THREE.SphereGeometry(0.27, 10, 8), LOOKS.guest.coat, true);
+  torso.root.position.y = 0.42;
+  const pelvis = chibiPart(new THREE.SphereGeometry(0.22, 8, 6), LOOKS.guest.coatDark, false);
+  pelvis.root.position.y = 0.28;
   const pack = chibiPart(new THREE.SphereGeometry(0.16, 8, 8), LOOKS.guest.pack, false);
   pack.root.position.set(0, 0.5, 0.14);
   const strapL = chibiPart(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6), LOOKS.guest.strap, false);
@@ -101,8 +103,8 @@ export function buildAvatar() {
 
   const head = new THREE.Group();
   head.name = "campus-avatar-head";
-  head.position.y = 0.9;
-  const skull = chibiPart(new THREE.SphereGeometry(0.36, 10, 8), SKIN, true);
+  head.position.y = 0.82;
+  const skull = chibiPart(new THREE.SphereGeometry(0.34, 10, 8), SKIN, true);
   const hairCap = chibiPart(
     new THREE.SphereGeometry(0.355, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52),
     LOOKS.guest.hair,
@@ -258,7 +260,11 @@ export function poseAvatar(avatar, state) {
   const on = !!state.visible;
   avatar.group.visible = on;
   if (!on) return;
-  avatar.group.position.set(state.x || 0, state.y || 0, state.z || 0);
+  avatar.group.position.set(
+    state.x || 0,
+    (state.y || 0) + AVATAR_GROUND_LIFT_M,
+    state.z || 0,
+  );
   avatar.group.rotation.y = -(state.yaw || 0);
   const speed = Math.max(0, Math.min(1, (state.speed || 0) / 4.2));
   const phase = state.phase || 0;
@@ -270,13 +276,13 @@ export function poseAvatar(avatar, state) {
     avatar.legR.rotation.x = -0.28;
     avatar.armL.rotation.x = -0.62;
     avatar.armR.rotation.x = -0.62;
-    avatar.head.position.y = 0.9 + idle;
+    avatar.head.position.y = 0.82 + idle;
   } else {
     avatar.legL.rotation.x = swing;
     avatar.legR.rotation.x = -swing;
     avatar.armL.rotation.x = -swing * 0.9;
     avatar.armR.rotation.x = swing * 0.9;
-    avatar.head.position.y = 0.9 + Math.sin(phase * 2) * 0.02 * speed;
+    avatar.head.position.y = 0.82 + Math.sin(phase * 2) * 0.02 * speed;
   }
   avatar.head.rotation.x = Math.max(-0.4, Math.min(0.35, -(state.pitch || 0) * 0.35));
   avatar.head.rotation.z = Math.sin((state.time || 0) * 0.0016) * 0.04 * (1 - speed);

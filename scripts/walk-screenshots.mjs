@@ -84,11 +84,26 @@ async function avatarFront(browser) {
   await page.close();
 }
 
+async function routeOverview(browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.locator("#btn-map").click();
+  await page.waitForSelector(".map-status", { state: "hidden", timeout: 60000 });
+  await pickDestination(page);
+  await page.locator(".map-toolbar [data-map-action='walk']").click();
+  await page.waitForFunction(() => window.CampusMap?.debugWalkState?.()?.active, null, { timeout: 15000 });
+  await page.evaluate(() => window.CampusMap.debugRouteOverviewShot());
+  await page.waitForTimeout(300);
+  await shot(page, "walk-route-overview.png");
+  await page.close();
+}
+
 const browser = await chromium.launch({ headless: true, channel: "chrome" });
 try {
   await walkDesktop(browser);
   await walkPhone(browser);
   await avatarFront(browser);
+  await routeOverview(browser);
 } finally {
   await browser.close();
 }

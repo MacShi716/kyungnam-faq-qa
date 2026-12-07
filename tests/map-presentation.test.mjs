@@ -73,7 +73,7 @@ test("international design building is red and unnamed outlines stay neutral", (
   assert.equal(buildingKind(1062071802, false), "neutral");
   assert.equal(buildingKind(1062063659, false), "neutral");
   assert.equal(buildingKind(1062064821, true), "mapped");
-  assert.equal(wallPaint(1062073167, "crimson", 1, "light").mass, 0xc92a2a);
+  assert.equal(wallPaint(1062073167, "crimson", 1, "light").mass, 0xd45656);
   assert.equal(wallPaint(1062064821, "limestone", -1, "light").mass, materialSet(-1, "light").building);
   assert.equal(wallPaint(1062064821, "limestone", 0, "dark").tinted, true);
   for (const id of BRICK_HALL_IDS) {
@@ -91,11 +91,11 @@ test("international design building is red and unnamed outlines stay neutral", (
   for (const id of NEUTRAL_OSM_IDS) assert.equal(buildingKind(id, false), "neutral");
   const red = paintTokens("red", RED_OSM_ID, "light", "idle");
   assert.equal(red.roof, 0xef4444);
-  assert.equal(red.mass, 0xc92a2a);
+  assert.equal(red.mass, 0xd45656);
   assert.equal(red.edge, 0xe03131);
   const redDark = paintTokens("red", RED_OSM_ID, "dark", "idle");
   assert.equal(redDark.roof, 0xef4444);
-  assert.equal(redDark.mass, 0xc92a2a);
+  assert.equal(redDark.mass, 0xd45656);
   const neutral = paintTokens("neutral", 1061923278, "light", "idle");
   assert.notEqual(neutral.roof, 0xef4444);
   assert.notEqual(neutral.mass, 0xc92a2a);

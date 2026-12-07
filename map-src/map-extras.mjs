@@ -9,16 +9,20 @@ import {
   remainingRouteM,
   snapPoint,
 } from "./nav.mjs";
+import { sampleTerrainY } from "./placement.mjs";
 
 const HUD_PAINT_MS = 250;
 const MINIMAP_PAINT_MS = 200;
+const ROUTE_Y_OFFSET_M = 0.07;
+const ROUTE_HALF_WIDTH_M = 0.38;
+const ROUTE_SAMPLE_STEP_M = 1.1;
+const ROUTE_TRIM_M = 2.6;
 
 function graphSnapKey(graph, x, z) {
   const snap = snapPoint(graph, x, z);
   if (snap.nodeId != null) return `n:${snap.nodeId}`;
   return `xz:${Math.round(x / 2)}:${Math.round(z / 2)}`;
 }
-import { sampleTerrainY } from "./placement.mjs";
 
 export function ensureWalkGraph(shell) {
   if (!shell.walkGraph && shell.layers) shell.walkGraph = buildWalkGraph(shell.layers);
@@ -53,46 +57,104 @@ export function setWalkDestination(shell, dest) {
 }
 
 function disposeRoute(shell) {
-  if (shell.navLine) {
-    shell.scene?.remove(shell.navLine);
-    shell.navLine.geometry?.dispose();
-    shell.navLine.material?.dispose();
-    shell.navLine = null;
+  if (!shell.navLine) return;
+  shell.scene?.remove(shell.navLine);
+  shell.navLine.traverse?.((child) => {
+    if (!child.isMesh) return;
+    child.geometry?.dispose();
+    if (Array.isArray(child.material)) child.material.forEach((mat) => mat.dispose());
+    else child.material?.dispose();
+  });
+  shell.navLine = null;
+}
+
+function terrainY(shell, x, z) {
+  return shell.sampleHeight ? shell.sampleHeight(x, z) : sampleTerrainY(shell.terrain, x, z);
+}
+
+/** XZ-linear samples with per-point terrain Y — avoids 3D splines that bow into walls. */
+function sampleRouteOnGround(shell, path) {
+  const pts = [];
+  if (!path || path.length < 2) return pts;
+  for (let i = 0; i < path.length - 1; i++) {
+    const [x0, z0] = path[i];
+    const [x1, z1] = path[i + 1];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const steps = Math.max(1, Math.ceil(len / ROUTE_SAMPLE_STEP_M));
+    for (let s = 0; s <= steps; s++) {
+      if (i > 0 && s === 0) continue;
+      const t = s / steps;
+      const x = x0 + (x1 - x0) * t;
+      const z = z0 + (z1 - z0) * t;
+      pts.push(new THREE.Vector3(x, terrainY(shell, x, z) + ROUTE_Y_OFFSET_M, z));
+    }
   }
+  return pts;
+}
+
+function trimRouteNearPlayer(shell, pts) {
+  if (!shell.walk?.active || pts.length < 2) return pts;
+  let start = 0;
+  while (start < pts.length - 1) {
+    const p = pts[start];
+    if (Math.hypot(p.x - shell.walk.x, p.z - shell.walk.z) >= ROUTE_TRIM_M) break;
+    start += 1;
+  }
+  return pts.slice(start);
+}
+
+function buildGroundRibbonGeometry(pts, halfWidth) {
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    let dx = b.x - a.x;
+    let dz = b.z - a.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.08) continue;
+    dx /= len;
+    dz /= len;
+    const px = -dz * halfWidth;
+    const pz = dx * halfWidth;
+    const base = positions.length / 3;
+    positions.push(
+      a.x + px, a.y, a.z + pz,
+      a.x - px, a.y, a.z - pz,
+      b.x + px, b.y, b.z + pz,
+      b.x - px, b.y, b.z - pz,
+    );
+    indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  if (indices.length < 3) return null;
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
 }
 
 export function rebuildRouteLine(shell) {
   disposeRoute(shell);
   if (!shell.scene || !shell.nav?.route?.points?.length) return;
-  const sample = (x, z) => (shell.sampleHeight ? shell.sampleHeight(x, z) : sampleTerrainY(shell.terrain, x, z));
-  const pts = [];
-  for (const [x, z] of shell.nav.route.points) {
-    pts.push(new THREE.Vector3(x, sample(x, z) + 0.42, z));
-  }
-  if (pts.length < 2) return;
-  if (shell.walk?.active) {
-    while (pts.length > 2) {
-      const head = pts[0];
-      const d = Math.hypot(head.x - shell.walk.x, head.z - shell.walk.z);
-      if (d >= 2.8) break;
-      pts.shift();
-    }
-  }
+  let pts = sampleRouteOnGround(shell, shell.nav.route.points);
+  pts = trimRouteNearPlayer(shell, pts);
   if (pts.length < 2) return;
   const onNet = shell.nav.route.onNetwork;
-  const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.15);
-  const tubularSegments = Math.max(12, pts.length * 6);
-  const geom = new THREE.TubeGeometry(curve, tubularSegments, onNet ? 0.34 : 0.3, 6, false);
+  const geom = buildGroundRibbonGeometry(pts, ROUTE_HALF_WIDTH_M);
+  if (!geom) return;
   const mat = new THREE.MeshBasicMaterial({
-    color: onNet ? 0x3d9e96 : 0xff8c42,
+    color: onNet ? 0x4aada4 : 0xff8c42,
     transparent: true,
-    opacity: onNet ? 0.58 : 0.52,
+    opacity: onNet ? 0.72 : 0.55,
     depthTest: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(geom, mat);
-  mesh.renderOrder = 14;
+  mesh.renderOrder = 12;
   mesh.raycast = () => {};
+  mesh.userData.routeLine = true;
   if (!onNet) mesh.userData.fallback = true;
   shell.scene.add(mesh);
   shell.navLine = mesh;
@@ -185,8 +247,9 @@ export function drawMinimap(shell) {
   const toX = (x) => ((x - cx) / span) * (w * 0.42) + w / 2;
   const toY = (z) => ((z - cz) / span) * (h * 0.42) + h / 2;
   if (shell.nav?.route?.points?.length > 1) {
-    ctx.strokeStyle = shell.nav.route.onNetwork ? "#2ec4b6" : "#ff8c42";
+    ctx.strokeStyle = shell.nav.route.onNetwork ? "#4aada4" : "#ff8c42";
     ctx.setLineDash(shell.nav.route.onNetwork ? [] : [4, 4]);
+    ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i < shell.nav.route.points.length; i++) {
       const [x, z] = shell.nav.route.points[i];

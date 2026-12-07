@@ -64,7 +64,7 @@ import {
   thirdPersonRig,
   turnPlayer,
 } from "./player.mjs";
-import { applyAvatarLook, buildAvatar, poseAvatar } from "./avatar.mjs";
+import { AVATAR_GROUND_LIFT_M, applyAvatarLook, buildAvatar, poseAvatar } from "./avatar.mjs";
 import {
   applyDayPhase,
   destinationForRecord,
@@ -355,6 +355,7 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-minimap{position:absolute;z-index:12;top:58px;right:max(10px,env(safe-area-inset-right));width:108px;height:108px;border-radius:12px;touch-action:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .map-minimap[hidden]{display:none !important}
 .map-modal.is-narrow .map-minimap{top:auto;bottom:calc(118px + env(safe-area-inset-bottom));right:12px;width:96px;height:96px}
+.map-modal.is-narrow.walk-active .map-minimap{bottom:calc(var(--walk-summary) + 32px + 18px + 64px + 14px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right))}
 .map-modal.is-narrow .map-nav-hud{top:44px;font-size:11px;padding:6px 10px}
 .map-quality{display:none;flex-direction:column;gap:4px;padding:4px 2px 6px;color:var(--ink)}
 .map-quality-label{font-size:.78rem;font-weight:650}
@@ -3781,26 +3782,47 @@ export function debugAvatarFrontView() {
   walk.active = true;
   walk.view = VIEW_THIRD;
   walk.yaw = 0;
-  walk.pitch = -0.08;
-  const aimY = walk.y + 0.92;
-  const dist = 3.6;
-  walk.yaw = 0;
   walk.pitch = 0;
   const yaw = 0;
-  shell.camera.fov = 52;
+  const dist = 5.2;
+  const aimY = walk.y + AVATAR_GROUND_LIFT_M + 0.68;
+  shell.camera.fov = 50;
   shell.camera.updateProjectionMatrix();
   shell.camera.position.set(
     walk.x + Math.sin(yaw) * dist,
-    aimY + 0.05,
+    aimY + 0.12,
     walk.z - Math.cos(yaw) * dist,
   );
-  shell.camera.lookAt(walk.x, aimY - 0.02, walk.z);
+  shell.camera.lookAt(walk.x, aimY, walk.z);
   if (shell.controls) {
     shell.controls.target.set(walk.x, aimY, walk.z);
     shell.controls.enabled = false;
   }
   shell.avatar.group.visible = true;
   paintAvatar(shell);
+  shell._holdWalkCamera = true;
+  if (shell.renderer) shell.renderer.render(shell.scene, shell.camera);
+  return true;
+}
+
+/** Oblique overview for screenshots while walk route stays active. */
+export function debugRouteOverviewShot() {
+  const shell = session;
+  if (!shell?.camera || !shell.walk) return false;
+  const wx = shell.walk.x;
+  const wz = shell.walk.z;
+  const wy = shell.walk.y;
+  const dest = shell.nav?.dest;
+  const tx = dest ? dest.x : wx + 20;
+  const tz = dest ? dest.z : wz - 30;
+  const mx = (wx + tx) / 2;
+  const mz = (wz + tz) / 2;
+  shell.camera.position.set(mx - 42, wy + 58, mz + 50);
+  shell.camera.lookAt(mx, wy + 6, mz);
+  if (shell.controls) {
+    shell.controls.target.set(mx, wy + 6, mz);
+    shell.controls.enabled = false;
+  }
   shell._holdWalkCamera = true;
   if (shell.renderer) shell.renderer.render(shell.scene, shell.camera);
   return true;
