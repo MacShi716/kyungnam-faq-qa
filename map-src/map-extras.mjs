@@ -13,11 +13,13 @@ import { sampleTerrainY } from "./placement.mjs";
 
 const HUD_PAINT_MS = 250;
 const MINIMAP_PAINT_MS = 200;
-const ROUTE_Y_OFFSET_M = 0.11;
-const ROUTE_RADIUS_M = 0.1;
+const ROUTE_Y_OFFSET_M = 0.18;
+const ROUTE_HALF_WIDTH_M = 0.5;
+const ROUTE_CENTER_WIDTH_M = 0.16;
 const ROUTE_SAMPLE_STEP_M = 1.0;
 const ROUTE_TRIM_M = 2.4;
-const ROUTE_MAX_DRAW_M = 42;
+const ROUTE_MAX_DRAW_M = 96;
+const ROUTE_REBUILD_MS = 240;
 
 function graphSnapKey(graph, x, z) {
   const snap = snapPoint(graph, x, z);
@@ -102,38 +104,69 @@ function trimRouteNearPlayer(shell, pts) {
     start += 1;
   }
   let out = pts.slice(start);
-  const wx = shell.walk.x;
-  const wz = shell.walk.z;
-  out = out.filter((p) => Math.hypot(p.x - wx, p.z - wz) <= ROUTE_MAX_DRAW_M);
+  if (!shell._routeDrawAll) {
+    const wx = shell.walk.x;
+    const wz = shell.walk.z;
+    out = out.filter((p) => Math.hypot(p.x - wx, p.z - wz) <= ROUTE_MAX_DRAW_M);
+  }
   return out;
 }
 
-const SEG_UP = new THREE.Vector3(0, 1, 0);
+const _routePerp = new THREE.Vector3();
+const _routeDir = new THREE.Vector3();
+const _routeL = new THREE.Vector3();
+const _routeR = new THREE.Vector3();
 
-function buildRouteSegmentGroup(pts, radius, color, opacity, dashed) {
+function routeRibbonMaterial(color, opacity) {
+  return new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthTest: true,
+    depthWrite: false,
+    fog: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+    side: THREE.DoubleSide,
+  });
+}
+
+function addRibbonQuad(group, a, b, halfWidth, mat) {
+  _routeDir.subVectors(b, a);
+  const len = _routeDir.length();
+  if (len < 0.04) return;
+  _routeDir.multiplyScalar(1 / len);
+  _routePerp.set(-_routeDir.z, 0, _routeDir.x);
+  _routeL.copy(a).addScaledVector(_routePerp, halfWidth);
+  _routeR.copy(a).addScaledVector(_routePerp, -halfWidth);
+  const positions = new Float32Array([
+    _routeL.x, _routeL.y, _routeL.z,
+    _routeR.x, _routeR.y, _routeR.z,
+    _routeR.x + (b.x - a.x), _routeR.y + (b.y - a.y), _routeR.z + (b.z - a.z),
+    _routeL.x + (b.x - a.x), _routeL.y + (b.y - a.y), _routeL.z + (b.z - a.z),
+  ]);
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geom.computeVertexNormals();
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.raycast = () => {};
+  mesh.userData.routeLine = true;
+  mesh.renderOrder = 15;
+  group.add(mesh);
+}
+
+function buildGroundRibbonGroup(pts, halfWidth, onNet, dashed) {
   const group = new THREE.Group();
-  const scratch = new THREE.Vector3();
+  const centerMat = routeRibbonMaterial(onNet ? 0xe8fffc : 0xffe0c2, onNet ? 0.9 : 0.72);
   for (let i = 0; i < pts.length - 1; i++) {
     if (dashed && i % 2 === 1) continue;
     const a = pts[i];
     const b = pts[i + 1];
-    const len = a.distanceTo(b);
-    if (len < 0.06) continue;
-    const geom = new THREE.CylinderGeometry(radius, radius, len, 5, 1);
-    const mat = new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity,
-      depthTest: true,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(geom, mat);
-    scratch.subVectors(b, a).multiplyScalar(1 / len);
-    mesh.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-    mesh.quaternion.setFromUnitVectors(SEG_UP, scratch);
-    mesh.raycast = () => {};
-    mesh.userData.routeLine = true;
-    group.add(mesh);
+    const segColor = onNet ? (i % 2 === 0 ? 0x2de0d6 : 0x5cf0e8) : 0xffa35c;
+    const segOpacity = onNet ? 0.86 : 0.62;
+    addRibbonQuad(group, a, b, halfWidth, routeRibbonMaterial(segColor, segOpacity));
+    addRibbonQuad(group, a, b, ROUTE_CENTER_WIDTH_M, centerMat);
   }
   return group;
 }
@@ -145,15 +178,9 @@ export function rebuildRouteLine(shell) {
   pts = trimRouteNearPlayer(shell, pts);
   if (pts.length < 2) return;
   const onNet = shell.nav.route.onNetwork;
-  const group = buildRouteSegmentGroup(
-    pts,
-    ROUTE_RADIUS_M,
-    onNet ? 0x4aada4 : 0xff8c42,
-    onNet ? 0.82 : 0.62,
-    !onNet,
-  );
+  const group = buildGroundRibbonGroup(pts, ROUTE_HALF_WIDTH_M, onNet, !onNet);
   if (!group.children.length) return;
-  group.renderOrder = 12;
+  group.renderOrder = 15;
   if (!onNet) group.userData.fallback = true;
   shell.scene.add(group);
   shell.navLine = group;
@@ -179,6 +206,10 @@ export function updateWalkNavigation(shell) {
   shell.nav.distanceM = remain;
   shell.nav.arrived = remain <= ARRIVE_RADIUS_M;
   const now = performance.now();
+  if (now - (shell.nav.routeRebuildAt || 0) >= ROUTE_REBUILD_MS) {
+    shell.nav.routeRebuildAt = now;
+    rebuildRouteLine(shell);
+  }
   if (now - (shell.nav.hudPaintAt || 0) >= HUD_PAINT_MS) {
     shell.nav.hudPaintAt = now;
     paintNavHud(shell);

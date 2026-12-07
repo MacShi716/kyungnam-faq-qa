@@ -65,7 +65,8 @@ async function walkPhone(browser) {
     document.querySelector(".map-detail-close")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
   await expectHud(page);
-  await page.waitForTimeout(500);
+  await page.evaluate(() => window.CampusMap.debugPeekRouteAhead());
+  await page.waitForTimeout(600);
   await shot(page, "walk-nav-phone.png");
   await page.close();
 }
@@ -91,9 +92,20 @@ async function routeOverview(browser) {
   await page.waitForSelector(".map-status", { state: "hidden", timeout: 60000 });
   await pickDestination(page);
   await page.locator(".map-toolbar [data-map-action='walk']").click();
-  await page.waitForFunction(() => window.CampusMap?.debugWalkState?.()?.active, null, { timeout: 15000 });
-  await page.evaluate(() => window.CampusMap.debugRouteOverviewShot());
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => {
+    const nav = window.CampusMap?.debugNavState?.();
+    return nav && nav.active && nav.points > 1;
+  }, null, { timeout: 15000 });
+  await page.locator(".map-detail-close").click({ force: true });
+  await page.waitForFunction(() => {
+    const root = document.querySelector(".map-modal");
+    return root && !root.classList.contains("info-open");
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => {
+    document.querySelector(".map-modal")?.classList.add("dir-collapsed");
+    window.CampusMap.debugRouteOverviewShot();
+  });
+  await page.waitForTimeout(450);
   await shot(page, "walk-route-overview.png");
   await page.close();
 }

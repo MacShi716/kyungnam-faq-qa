@@ -3805,22 +3805,63 @@ export function debugAvatarFrontView() {
   return true;
 }
 
-/** Oblique overview for screenshots while walk route stays active. */
+/** Slight yaw toward the route and rebuild ribbons (phone screenshot framing). */
+export function debugPeekRouteAhead() {
+  const shell = session;
+  if (!shell?.walk?.active || !shell.nav?.route?.points?.length) return false;
+  rebuildRouteLine(shell);
+  const pts = shell.nav.route.points;
+  const idx = Math.min(pts.length - 1, 4);
+  const [tx, tz] = pts[idx];
+  shell.walk.yaw = Math.atan2(tx - shell.walk.x, tz - shell.walk.z);
+  shell.walk.pitch = -0.22;
+  syncWalkCamera(shell);
+  resetWalkCameraFade(shell);
+  applyWalkCameraFade(shell);
+  if (shell.renderer) shell.renderer.render(shell.scene, shell.camera);
+  return true;
+}
+
+/** Top-down overview for screenshots: detail closed, full route drawn. */
 export function debugRouteOverviewShot() {
   const shell = session;
   if (!shell?.camera || !shell.walk) return false;
+  if (shell.info) shell.info.hidden = true;
+  shell.detailExpanded = false;
+  shell.root?.classList.remove("info-open");
+  shell.root?.classList.add("dir-collapsed");
+  resetWalkCameraFade(shell);
+  shell._routeDrawAll = true;
+  rebuildRouteLine(shell);
   const wx = shell.walk.x;
   const wz = shell.walk.z;
   const wy = shell.walk.y;
   const dest = shell.nav?.dest;
   const tx = dest ? dest.x : wx + 20;
   const tz = dest ? dest.z : wz - 30;
-  const mx = (wx + tx) / 2;
-  const mz = (wz + tz) / 2;
-  shell.camera.position.set(mx - 42, wy + 58, mz + 50);
-  shell.camera.lookAt(mx, wy + 6, mz);
+  let minX = Math.min(wx, tx);
+  let maxX = Math.max(wx, tx);
+  let minZ = Math.min(wz, tz);
+  let maxZ = Math.max(wz, tz);
+  const path = shell.nav?.route?.points;
+  if (path?.length) {
+    for (const [x, z] of path) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+  }
+  const mx = (minX + maxX) / 2;
+  const mz = (minZ + maxZ) / 2;
+  const span = Math.max(72, Math.hypot(maxX - minX, maxZ - minZ) * 0.75 + 38);
+  const groundY = wy + 4;
+  shell.camera.fov = 38;
+  shell.camera.updateProjectionMatrix();
+  shell.camera.position.set(mx - span * 0.42, groundY + span * 1.12, mz + span * 0.95);
+  shell.camera.lookAt(mx, groundY, mz);
   if (shell.controls) {
-    shell.controls.target.set(mx, wy + 6, mz);
+    shell.controls.target.set(mx, groundY, mz);
     shell.controls.enabled = false;
   }
   shell._holdWalkCamera = true;

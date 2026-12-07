@@ -32,6 +32,25 @@ function isRouteMesh(object, shell) {
   return false;
 }
 
+function destinationOsmId(shell) {
+  const dest = shell.nav?.dest;
+  if (!dest) return null;
+  if (dest.record?.osmId != null) return dest.record.osmId;
+  if (dest.record?.building?.osmId != null) return dest.record.building.osmId;
+  return null;
+}
+
+function isDestinationBuilding(shell, object) {
+  const destId = destinationOsmId(shell);
+  if (destId == null) return false;
+  let node = object;
+  while (node) {
+    if (node.userData?.osmId === destId) return true;
+    node = node.parent;
+  }
+  return false;
+}
+
 export function walkCameraClear(shell, ax, ay, az, bx, by, bz) {
   if (!shell?.scene) return true;
   const origin = new THREE.Vector3(ax, ay, az);
@@ -112,6 +131,7 @@ export function applyWalkCameraFade(shell) {
     if (hit.distance >= dist - 0.45) break;
     if (isAvatarPart(hit.object)) continue;
     if (isRouteMesh(hit.object, shell)) continue;
+    if (isDestinationBuilding(shell, hit.object)) continue;
     if (hit.object === shell.terrainMesh) continue;
     fadeObject(shell, hit.object);
     if (shell.trees && shell.trees.includes(hit.object)) {
@@ -120,7 +140,7 @@ export function applyWalkCameraFade(shell) {
     let node = hit.object;
     while (node && node !== shell.scene) {
       if (node.userData && node.userData.osmId && node.isGroup) {
-        fadeObject(shell, node);
+        if (!isDestinationBuilding(shell, node)) fadeObject(shell, node);
         break;
       }
       node = node.parent;
