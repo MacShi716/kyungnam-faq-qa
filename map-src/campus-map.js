@@ -2159,6 +2159,7 @@ function paintAvatar(shell) {
 function syncWalkCamera(shell) {
   const walk = shell.walk;
   walk.eyeY = walk.y + EYE_M;
+  if (shell._holdWalkCamera) return;
   if (walk.view === VIEW_THIRD) {
     const rig = thirdPersonCamera(shell);
     shell.camera.position.set(rig.x, rig.y, rig.z);
@@ -2177,6 +2178,7 @@ function syncWalkCamera(shell) {
 
 function startWalk(shell, x, z, yaw, pitch, focusId) {
   if (!shell || !shell.camera || !shell.controls || !shell.terrain) return;
+  shell._holdWalkCamera = false;
   if (walkBlocked(shell, x, z)) {
     const cleared = outsideStand({ x, z }, x + 10, z + 10, (px, pz) => walkBlocked(shell, px, pz));
     x = cleared.x;
@@ -2218,6 +2220,7 @@ function startWalk(shell, x, z, yaw, pitch, focusId) {
 
 function exitWalk(shell) {
   if (!shell || !shell.walk) return;
+  shell._holdWalkCamera = false;
   if (shell.walk.active && shell.camera && shell.controls) {
     const eye = shell.camera.position.clone();
     const yaw = shell.walk.yaw;
@@ -3778,22 +3781,23 @@ export function debugAvatarFrontView() {
   walk.active = true;
   walk.view = VIEW_THIRD;
   walk.yaw = 0;
-  walk.pitch = -0.12;
-  syncWalkCamera(shell);
+  walk.pitch = -0.08;
   const aimY = walk.y + 0.94;
-  const dist = 4.8;
+  const dist = 4.6;
   const yaw = walk.yaw;
   shell.camera.position.set(
-    walk.x - Math.sin(yaw) * dist,
-    aimY + 0.1,
-    walk.z + Math.cos(yaw) * dist,
+    walk.x + Math.sin(yaw) * dist,
+    aimY + 0.08,
+    walk.z - Math.cos(yaw) * dist,
   );
   shell.camera.lookAt(walk.x, aimY, walk.z);
   if (shell.controls) {
     shell.controls.target.set(walk.x, aimY, walk.z);
     shell.controls.enabled = false;
   }
+  shell.avatar.group.visible = true;
   paintAvatar(shell);
+  shell._holdWalkCamera = true;
   if (shell.renderer) shell.renderer.render(shell.scene, shell.camera);
   return true;
 }

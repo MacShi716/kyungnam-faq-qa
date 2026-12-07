@@ -75,12 +75,14 @@ async function avatarFront(browser) {
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.locator("#btn-map").click();
   await page.waitForSelector(".map-status", { state: "hidden", timeout: 60000 });
-  await page.waitForFunction(() => typeof window.CampusMap?.debugAvatarFrontView === "function");
+  await pickDestination(page);
+  await page.locator(".map-toolbar [data-map-action='walk']").click();
+  await page.waitForFunction(() => window.CampusMap?.debugWalkState?.()?.active, null, { timeout: 15000 });
   await page.evaluate(() => {
     window.CampusMap.debugPlaceWalk(-24, -118);
     window.CampusMap.debugAvatarFrontView();
   });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(250);
   await shot(page, "avatar-front.png");
   await page.close();
 }
