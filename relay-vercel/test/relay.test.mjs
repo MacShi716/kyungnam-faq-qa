@@ -7,11 +7,15 @@ import {
   MAX_HISTORY_MESSAGES,
   MAX_QUESTION_CHARS,
   MODEL,
+  MODEL_FALLBACK,
+  MODEL_PRIMARY,
   PAGES_ORIGIN,
   TEMPERATURE,
   UPSTREAM_TIMEOUT_MS,
   UPSTREAM_URL,
   createRelay,
+  formatUserMessage,
+  sanitizeFaqContext,
   sanitizeHistory,
   systemPrompt,
 } from "../lib/relay.mjs";
@@ -67,8 +71,10 @@ test("system prompts are language-specific and keep the school boundaries", () =
   const zh = systemPrompt("zh", fixed);
   const ko = systemPrompt("ko", fixed);
   assert.notEqual(zh, ko);
-  assert.equal(systemPrompt("en", fixed), zh);
-  assert.match(zh, /简体中文/);
+  const en = systemPrompt("en", fixed);
+  assert.notEqual(en, zh);
+  assert.match(en, /English/);
+  assert.match(zh, /用户用什么语言/);
   assert.match(zh, /庆尚南道/);
   assert.match(zh, /昌原/);
   assert.match(zh, /光州/);
@@ -76,7 +82,7 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.match(zh, /你几岁了/);
   assert.match(zh, /不是在问用户的年龄/);
   assert.match(zh, /智谱/);
-  assert.match(zh, /glm-4-flash/);
+  assert.match(zh, /glm-4\.7-flash/);
   assert.match(zh, /不要否认/);
   assert.match(zh, /学号/);
   assert.match(zh, /问助手自己时不要说这句话/);
@@ -88,7 +94,7 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.doesNotMatch(zh, /거대언어모델의 백과사전/);
   assert.equal((zh.match(/不要声称知道用户是谁/g) || []).length, 0);
 
-  assert.match(ko, /한국어로만/);
+  assert.match(ko, /질문과 같은 언어/);
   assert.match(ko, /경상남도/);
   assert.match(ko, /창원시/);
   assert.match(ko, /광주/);
@@ -96,9 +102,9 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.match(ko, /너 몇 살이야\?/);
   assert.match(ko, /사용자 나이를 묻는 말이 아니다/);
   assert.match(ko, /智谱/);
-  assert.match(ko, /Zhipu\(즈푸\) GLM \(glm-4-flash\)/);
+  assert.match(ko, /Zhipu\(즈푸\) GLM \(glm-4\.7-flash\)/);
   assert.doesNotMatch(ko, /지피유/);
-  assert.match(ko, /glm-4-flash/);
+  assert.match(ko, /glm-4\.7-flash/);
   assert.match(ko, /부정하지 말/);
   assert.match(ko, /학번/);
   assert.match(ko, /도우미 자신에 대한 질문에는 이 말을 쓰지 않는다/);
@@ -176,8 +182,8 @@ test("POST returns a trimmed answer and defaults the language to Chinese", async
   });
   const res = await handle(post({ question: `  ${QUESTION}  ` }));
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { answer: "模拟回答" });
-  assert.match(seenLang, /简体中文/);
+  assert.deepEqual(await res.json(), { answer: "模拟回答", model: MODEL });
+  assert.match(seenLang, /用户用什么语言/);
   assert.equal(res.headers.get("access-control-allow-origin"), PAGES_ORIGIN);
 });
 
@@ -190,7 +196,7 @@ test("Korean requests keep the question and ask for Korean", async () => {
   const res = await handle(post({ question: "나는 누구인가요?", lang: "ko" }));
   assert.equal(res.status, 200);
   assert.equal((await res.json()).answer, "모의 답변");
-  assert.match(prompt, /한국어로만/);
+  assert.match(prompt, /질문과 같은 언어/);
 });
 
 test("rejected inputs never call upstream", async () => {
@@ -201,7 +207,7 @@ test("rejected inputs never call upstream", async () => {
   });
   assert.equal((await handle(post({ question: "" }))).status, 400);
   assert.equal((await handle(post({ question: "x".repeat(MAX_QUESTION_CHARS + 1) }))).status, 400);
-  assert.equal((await handle(post({ question: "hello", lang: "en" }))).status, 400);
+  assert.equal((await handle(post({ question: "hello", lang: "fr" }))).status, 400);
   assert.equal((await handle(post("not-json"))).status, 400);
   assert.equal((await handle(new Request("https://relay.example/api/ask", {
     method: "POST",
@@ -333,7 +339,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
   assert.equal((await handle(post({ question: "第一问" }))).status, 200);
   assert.deepEqual(seen.messages.map((m) => m.role), ["system", "user"]);
   assert.equal(seen.messages.at(-1).content, "第一问");
-  assert.match(seen.messages[0].content, /简体中文/);
+  assert.match(seen.messages[0].content, /用户用什么语言/);
 
   assert.equal((await handle(post({ question: "第二问", history: [] }))).status, 200);
   assert.equal(seen.messages.length, 2);
@@ -365,7 +371,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
     { role: "assistant", content: "智谱 GLM，glm-4-flash。" },
     { role: "user", content: "你不是智谱吗" },
   ]);
-  assert.match(seen.messages[0].content, /glm-4-flash/);
+  assert.match(seen.messages[0].content, /glm-4\.7-flash/);
   assert.equal(seen.messages.some((m) => m.role === "system" && m !== seen.messages[0]), false);
   assert.equal(seen.messages.some((m) => String(m.content).includes("you are not Zhipu")), false);
 
@@ -375,7 +381,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
     history: [{ role: "user", content: "나는 누구인가요?" }, { role: "assistant", content: "학생 도우미야." }],
   }));
   assert.equal(korean.status, 200);
-  assert.match(seen.messages[0].content, /한국어로만/);
+  assert.match(seen.messages[0].content, /질문과 같은 언어/);
   assert.equal(seen.messages.at(-1).content, "너 몇 살이야?");
   assert.equal(seen.messages[1].content, "나는 누구인가요?");
 });
@@ -414,4 +420,54 @@ test("a full multi-turn body fits, and a larger body never calls upstream", asyn
   }));
   assert.equal(oversized.status, 413);
   assert.equal(calls, 1);
+});
+
+test("english requests use the English system prompt", async () => {
+  let prompt = "";
+  const handle = relay(async (_url, init) => {
+    prompt = JSON.parse(init.body).messages[0].content;
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Hello" } }] }), { status: 200 });
+  });
+  const res = await handle(post({ question: "When is tuition due?", lang: "en" }));
+  assert.equal(res.status, 200);
+  assert.match(prompt, /Kyungnam University/);
+});
+
+test("FAQ context is sanitized and appended to the user turn", async () => {
+  assert.deepEqual(sanitizeFaqContext([{ id: "F01", question: "  휴학 ", answer: "ok" }, { id: "bad", answer: "x" }]), [
+    { id: "F01", question: "휴학", answer: "ok" },
+  ]);
+  const merged = formatUserMessage("question?", [{ id: "F08", question: "등록금", answer: "은행" }], "zh");
+  assert.match(merged, /\[F08\]/);
+  assert.match(merged, /question\?$/);
+  let userContent = "";
+  const handle = relay(async (_url, init) => {
+    userContent = JSON.parse(init.body).messages.at(-1).content;
+    return new Response(JSON.stringify({ choices: [{ message: { content: "好" } }] }), { status: 200 });
+  });
+  assert.equal(
+    (await handle(post({
+      question: "学费",
+      lang: "zh",
+      context: [{ id: "F08", question: "学费", answer: "학생정보시스템" }],
+    }))).status,
+    200,
+  );
+  assert.match(userContent, /官方 FAQ/);
+  assert.match(userContent, /\[F08\]/);
+});
+
+test("primary model failures fall back to glm-4-flash", async () => {
+  let models = [];
+  const handle = relay(async (_url, init) => {
+    const sent = JSON.parse(init.body);
+    models.push(sent.model);
+    if (sent.model === MODEL_PRIMARY) {
+      return new Response("rate limited", { status: 429 });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: "fallback ok" } }] }), { status: 200 });
+  });
+  const res = await handle(post({ question: "hi", lang: "zh" }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK]);
 });
