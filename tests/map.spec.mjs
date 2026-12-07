@@ -326,8 +326,9 @@ test("colored hillside, red hubs, on-map labels, and floor search", async ({ pag
   expect(changjo.kind).toBe("red");
   expect(changjo.archetype).toBe("crimson");
   expect(changjo.mass).toBe("c92a2a");
-  const unnamedNorth = snap.buildings.find((item) => item.osmId === 1062069659);
-  expect(unnamedNorth.kind).toBe("neutral");
+  const kyongnamBank = snap.buildings.find((item) => item.osmId === 1062069659);
+  expect(kyongnamBank.kind).toBe("mapped");
+  expect(snap.labelTexts.join("\n")).toContain("庆南银行");
   expect(red.roof).toBe("3a1818");
   expect(red.mass).toBe("c92a2a");
   expect(red.edge).toBe("c92a2a");

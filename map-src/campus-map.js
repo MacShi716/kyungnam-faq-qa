@@ -155,6 +155,7 @@ const TEXT = {
     fresh: (date) => `官网 ko/6382 页面日期为 ${date}。本次已核对页面仍公开该楼层，请以现场或官网最新指引为准。`,
     museumMoved: "此 OSM 轮廓仍标有旧博物馆名称。官网确认博物馆已于 2008 年迁入汉马未来馆，此处不是现博物馆。",
     museumJump: "查看汉马未来馆",
+    unnamedBuilding: "未命名建筑",
     cats: { all: "全部", international: "国际服务", academic: "教学/行政", dining: "餐饮", dorm: "宿舍", other: "地标/其他", fav: "收藏" },
   },
   ko: {
@@ -204,6 +205,7 @@ const TEXT = {
     fresh: (date) => `공식 ko/6382 페이지 날짜는 ${date}입니다. 이번 확인 당시 해당 층이 공개되어 있었으며, 현장 또는 학교 공식 최신 안내 기준 확인 필요.`,
     museumMoved: "이 OSM 윤곽은 옛 박물관 이름입니다. 공식 안내에 따르면 박물관은 2008년 한마미래관으로 이전했으며, 현재 박물관이 아닙니다.",
     museumJump: "한마미래관 보기",
+    unnamedBuilding: "미명명 건물",
     cats: { all: "전체", international: "국제 서비스", academic: "교육/행정", dining: "식당", dorm: "기숙사", other: "랜드마크/기타", fav: "즐겨찾기" },
   },
 };
@@ -1557,7 +1559,7 @@ function showUnlinked(building) {
   shell.info.replaceChildren();
   const schematic = !!(building && (building.schematic || building.osmId === CHANGJO_SCHEMATIC_ID || (typeof building.osmId === "string" && !/^\d+$/.test(String(building.osmId)))));
   const named = building.tags && (building.tags["name:zh"] || building.tags.name || building.tags["name:ko"]);
-  const name = named || (schematic ? String(building.osmId) : ("OSM " + building.osmId));
+  const name = named || (schematic ? String(building.osmId) : copy.unnamedBuilding);
   shell.info.appendChild(detailHeader(name, schematic ? "" : ("OSM " + building.osmId)));
   if (Number(building.osmId) === OLD_MUSEUM_OSM) {
     const note = document.createElement("p");
@@ -1572,7 +1574,7 @@ function showUnlinked(building) {
   }
   const missing = document.createElement("p");
   missing.className = "map-no-faq";
-  missing.textContent = schematic ? copy.noFaq : (copy.noFaq + " · OSM " + building.osmId);
+  missing.textContent = copy.noFaq;
   shell.info.append(missing, favButton("osm:" + building.osmId));
   appendDetailSummary(shell, name, false);
   syncWalkChrome(shell);
@@ -1877,7 +1879,11 @@ function paintBuildings() {
 }
 
 function labelText(record, lang) {
-  if (!record.entries.length || record.kind === "neutral") return "";
+  if (!record.entries.length) {
+    if (record.kind === "neutral" && !record.schematic && typeof record.osmId === "number") return TEXT[lang].unnamedBuilding;
+    return "";
+  }
+  if (record.kind === "neutral") return "";
   if (record.schematic || record.osmId === CHANGJO_SCHEMATIC_ID) return TEXT[lang].intlTitle;
   if (record.osmId === RED_OSM_ID || record.kind === "red") return TEXT[lang].designLabel;
   const main = record.entries.find((entry) => entry.entryId !== "POI-MUSEUM" && entry.faqId !== "F85") || record.entries[0];

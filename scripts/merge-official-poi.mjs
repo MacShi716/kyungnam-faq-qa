@@ -67,6 +67,7 @@ const EXTRA = {
   "BUILDING-INDUSTRY-ACADEMY": { faqId: "", category: "academic" },
   "OSM-1062071802": { faqId: "", category: "landmark" },
   "OSM-1062063659": { faqId: "", category: "landmark" },
+  "OSM-1062069659": { faqId: "", category: "landmark" },
 };
 
 function insertEntry(entry) {
