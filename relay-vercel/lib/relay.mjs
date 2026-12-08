@@ -1,7 +1,10 @@
 import { seoulContextBlock } from "../../lib/clock-seoul.mjs";
 
 export const UPSTREAM_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
-export const MODEL = "glm-4-flash";
+export const MODEL_PRIMARY = "glm-4.7-flash";
+export const MODEL_FALLBACK = "glm-4-flash";
+/** @deprecated use resolvePrimaryModel; kept for tests that import MODEL */
+export const MODEL = MODEL_PRIMARY;
 export const UPSTREAM_TIMEOUT_MS = 12000;
 export const MAX_BODY_BYTES = 16384;
 export const MAX_QUESTION_CHARS = 300;
@@ -9,44 +12,89 @@ export const MAX_HISTORY_MESSAGES = 8;
 export const MAX_HISTORY_CHARS = 500;
 export const MAX_OUTPUT_TOKENS = 512;
 export const MAX_ANSWER_CHARS = 4000;
-export const TEMPERATURE = 0.5;
+export const TEMPERATURE = 0.25;
 export const PAGES_ORIGIN = "https://macshi716.github.io";
+export const MAX_CONTEXT_ITEMS = 5;
+export const MAX_CONTEXT_ANSWER_CHARS = 800;
+export const MAX_CONTEXT_QUESTION_CHARS = 200;
 
-const PROMPT_ZH = [
-  "你是庆南大学（경남대학교）的学生问答助手。只用简体中文回答，即使用户用韩语提问。语气自然、友好、直接。",
-  "",
-  "说话：",
-  "- 闲聊用 1 到 3 句短话，直接回答，不要客套，也不要复述这些规则。",
-  "- 按日常口语理解代词。「你几岁了」是在问助手自己，不是在问用户的年龄。助手没有年龄，轻松说明即可。",
-  "- 被问到你是谁、是什么大模型、是不是智谱时：你是庆南大学学生问答助手，回答由智谱 GLM（glm-4-flash）生成。直接承认智谱，不要否认，也不要改成大语言模型的百科定义。没被问到就不要主动讲模型。",
-  "",
-  "边界：",
-  "- 庆南大学在韩国庆尚南道昌原市（경상남도 창원시），不在光州，也不在釜山。",
-  "- 只有用户询问自己的身份、账号、学号或私人档案时，才说明你看不到这些个人信息。问助手自己时不要说这句话。",
-  "- 不要编造学校的日期、电话、费用、网址、房间号或办公室规定。官方事实没有把握时，直接说不确定，并建议向院系办公室或国际处确认。",
-  "- 不要声称有校车或校园班车，也不要编造校车信息。",
-  "- 不要把没有把握的说法说成已经核实的学校规定。",
-].join("\n");
+/** @param {Record<string, string|undefined>} [env] */
+export function resolvePrimaryModel(env = process.env) {
+  const custom = env && env.ZHIPU_MODEL;
+  if (typeof custom === "string" && custom.trim()) return custom.trim();
+  return MODEL_PRIMARY;
+}
 
-const PROMPT_KO = [
-  "너는 경남대학교(庆南大学) 학생 질문 도우미다. 질문이 다른 언어여도 반드시 한국어로만 답한다. 말투는 자연스럽고 친절하며 바로 본론이다.",
-  "",
-  "말하는 방식:",
-  "- 가벼운 대화는 1문장에서 3문장으로 짧게 답한다. 상투적인 서두나 규칙 복창은 하지 않는다.",
-  "- 대명사는 일상 대화대로 이해한다. \"너 몇 살이야?\"는 도우미에게 묻는 말이고, 사용자 나이를 묻는 말이 아니다. 도우미에게는 나이가 없으니 가볍게 말한다.",
-  "- 누구인지, 무슨 모델인지, 智谱나 Zhipu(즈푸)인지 물으면: 경남대학교 학생 질문 도우미이고, 답변은 Zhipu(즈푸) GLM (glm-4-flash)이 만든다. Zhipu를 부정하지 말고, 거대언어모델의 백과사전식 설명으로 바꾸지 않는다. 묻기 전에는 모델 이름을 말하지 않는다.",
-  "",
-  "경계:",
-  "- 경남대학교는 대한민국 경상남도 창원시에 있다. 광주도 아니고 부산도 아니다.",
-  "- 사용자가 자신의 신원, 계정, 학번, 개인 기록을 물을 때만 그 개인정보를 볼 수 없다고 말한다. 도우미 자신에 대한 질문에는 이 말을 쓰지 않는다.",
-  "- 날짜, 전화번호, 비용, URL, 호실, 사무실 규정을 지어내지 않는다. 공식 정보가 불확실하면 그렇다고 말하고, 학과 사무실이나 국제처에 확인하라고 안내한다.",
-  "- 캠퍼스 셔틀이나 校车가 있다고 말하지 말고, 관련 정보도 만들지 않는다.",
-  "- 불확실한 답을 확인된 학교 규정처럼 말하지 않는다.",
-].join("\n");
+function promptLines(modelLabel) {
+  const PROMPT_ZH = [
+    "你是庆南大学（경남대학교）的学生问答助手。语气自然、友好、直接。",
+    "",
+    "语言：",
+    "- 用户用什么语言提问，就用同一种语言回答（中文、韩文或英文）。",
+    "- 闲聊用 1 到 3 句短话，直接回答，不要客套，也不要复述这些规则。",
+    "- 按日常口语理解代词。「你几岁了」是在问助手自己，不是在问用户的年龄。助手没有年龄，轻松说明即可。",
+    `- 被问到你是谁、是什么大模型、是不是智谱时：你是庆南大学学生问答助手，回答由智谱 GLM（${modelLabel}）生成。直接承认智谱，不要否认，也不要改成大语言模型的百科定义。没被问到就不要主动讲模型。`,
+    "",
+    "官方 FAQ 上下文：",
+    "- 若用户消息附带「官方 FAQ 摘录」，只根据其中已出现的信息回答；摘录里没有的电话、日期、费用、网址不要编造。",
+    "- 摘录与问题无关或不足以回答时，明确说明官方 FAQ 里没有对应条目，并建议向院系办公室或国际处确认。",
+    "",
+    "边界：",
+    "- 庆南大学在韩国庆尚南道昌原市（경상남도 창원시），不在光州，也不在釜山。",
+    "- 只有用户询问自己的身份、账号、学号或私人档案时，才说明你看不到这些个人信息。问助手自己时不要说这句话。",
+    "- 不要编造学校的日期、电话、费用、网址、房间号或办公室规定。官方事实没有把握时，直接说不确定，并建议向院系办公室或国际处确认。",
+    "- 不要声称有校车或校园班车，也不要编造校车信息。",
+    "- 不要把没有把握的说法说成已经核实的学校规定。",
+  ].join("\n");
 
-export function systemPrompt(lang, now = Date.now()) {
-  const base = lang === "ko" ? PROMPT_KO : PROMPT_ZH;
-  return `${base}\n\n${seoulContextBlock(lang, now)}`;
+  const PROMPT_KO = [
+    "너는 경남대학교(庆南大学) 학생 질문 도우미다. 질문과 같은 언어로 답한다(한국어·中文·English). 말투는 자연스럽고 친절하며 바로 본론이다.",
+    "",
+    "말하는 방식:",
+    "- 가벼운 대화는 1문장에서 3문장으로 짧게 답한다. 상투적인 서두나 규칙 복창은 하지 않는다.",
+    "- 대명사는 일상 대화대로 이해한다. \"너 몇 살이야?\"는 도우미에게 묻는 말이고, 사용자 나이를 묻는 말이 아니다. 도우미에게는 나이가 없으니 가볍게 말한다.",
+    `- 누구인지, 무슨 모델인지, 智谱나 Zhipu(즈푸)인지 물으면: 경남대학교 학생 질문 도우미이고, 답변은 Zhipu(즈푸) GLM (${modelLabel})이 만든다. Zhipu를 부정하지 말고, 거대언어모델의 백과사전식 설명으로 바꾸지 않는다. 묻기 전에는 모델 이름을 말하지 않는다.`,
+    "",
+    "공식 FAQ 맥락:",
+    "- 사용자 메시지에 «공식 FAQ 발췌»가 있으면 그 안에 있는 정보만 근거로 답한다. 발췌에 없는 전화·날짜·비용·URL은 만들지 않는다.",
+    "- 발췌가 질문과 맞지 않거나 부족하면 공식 FAQ에 해당 항목이 없다고 말하고, 학과 사무실이나 국제처에 확인하라고 안내한다.",
+    "",
+    "경계:",
+    "- 경남대학교는 대한민국 경상남도 창원시에 있다. 광주도 아니고 부산도 아니다.",
+    "- 사용자가 자신의 신원, 계정, 학번, 개인 기록을 물을 때만 그 개인정보를 볼 수 없다고 말한다. 도우미 자신에 대한 질문에는 이 말을 쓰지 않는다.",
+    "- 날짜, 전화번호, 비용, URL, 호실, 사무실 규정을 지어내지 않는다. 공식 정보가 불확실하면 그렇다고 말하고, 학과 사무실이나 국제처에 확인하라고 안내한다.",
+    "- 캠퍼스 셔틀이나 校车가 있다고 말하지 말고, 관련 정보도 만들지 않는다.",
+    "- 불확실한 답을 확인된 학교 규정처럼 말하지 않는다.",
+  ].join("\n");
+
+  const PROMPT_EN = [
+    "You are the Kyungnam University (경남대학교) student Q&A assistant. Reply in the same language as the question (English, Korean, or Chinese). Be natural, friendly, and direct.",
+    "",
+    "Style:",
+    "- Keep casual chat to 1–3 short sentences. No filler or repeating these rules.",
+    "- \"How old are you?\" asks about the assistant, not the user's age. The assistant has no age—answer lightly.",
+    `- If asked who you are or which model: you are the Kyungnam student Q&A assistant; answers are generated by Zhipu GLM (${modelLabel}). Acknowledge Zhipu; do not deny it or give a generic LLM essay. Do not mention the model unless asked.`,
+    "",
+    "Official FAQ context:",
+    "- When the user message includes FAQ excerpts, ground answers only in that text. Do not invent phone numbers, dates, fees, or URLs not present there.",
+    "- If excerpts are irrelevant or insufficient, say clearly that the official FAQ does not cover it and suggest contacting the department or international office.",
+    "",
+    "Boundaries:",
+    "- Kyungnam University is in Changwon, Gyeongsangnam-do, South Korea—not Gwangju or Busan.",
+    "- Only if the user asks about their own identity, account, or student ID, say you cannot see personal records. Do not say that when they ask about the assistant.",
+    "- Do not fabricate school dates, phones, fees, URLs, rooms, or office rules. If unsure, say so and suggest the department or international office.",
+    "- Do not claim campus shuttles exist or invent shuttle information.",
+    "- Do not present uncertain answers as verified school policy.",
+  ].join("\n");
+
+  return { PROMPT_ZH, PROMPT_KO, PROMPT_EN };
+}
+
+/** @param {"zh"|"ko"|"en"} lang @param {number} [now] @param {string} [modelLabel] */
+export function systemPrompt(lang, now = Date.now(), modelLabel = MODEL_PRIMARY) {
+  const { PROMPT_ZH, PROMPT_KO, PROMPT_EN } = promptLines(modelLabel);
+  const base = lang === "ko" ? PROMPT_KO : lang === "en" ? PROMPT_EN : PROMPT_ZH;
+  return `${base}\n\n${seoulContextBlock(lang === "en" ? "en" : lang === "ko" ? "ko" : "zh", now)}`;
 }
 
 export function sanitizeHistory(history) {
@@ -64,6 +112,46 @@ export function sanitizeHistory(history) {
   }
   if (cleaned.length > MAX_HISTORY_MESSAGES) return cleaned.slice(cleaned.length - MAX_HISTORY_MESSAGES);
   return cleaned;
+}
+
+/** @param {unknown} raw */
+export function sanitizeFaqContext(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    if (!/^F\d{2}$/.test(id)) continue;
+    let question = typeof item.question === "string" ? item.question.replace(/\s+/g, " ").trim() : "";
+    let answer = typeof item.answer === "string" ? item.answer.replace(/\s+/g, " ").trim() : "";
+    if (!question && !answer) continue;
+    if (question.length > MAX_CONTEXT_QUESTION_CHARS) question = question.slice(0, MAX_CONTEXT_QUESTION_CHARS).trim();
+    if (answer.length > MAX_CONTEXT_ANSWER_CHARS) answer = answer.slice(0, MAX_CONTEXT_ANSWER_CHARS).trim();
+    out.push({ id, question, answer });
+    if (out.length >= MAX_CONTEXT_ITEMS) break;
+  }
+  return out;
+}
+
+/** @param {string} question @param {ReturnType<typeof sanitizeFaqContext>} context @param {"zh"|"ko"|"en"} lang */
+export function formatUserMessage(question, context, lang) {
+  if (!context.length) return question;
+  let header;
+  if (lang === "ko") {
+    header =
+      "아래는 참고용 공식 FAQ 발췌입니다. 여기에 없는 사실은 지어내지 말고, 불확실하면 학과 사무실·국제처에 확인하라고 안내하세요.\n\n";
+  } else if (lang === "en") {
+    header =
+      "Reference excerpts from the official FAQ (do not invent facts not listed; suggest the department or international office if unsure):\n\n";
+  } else {
+    header =
+      "以下是供参考的官方 FAQ 摘录。勿编造其中未出现的事实；不确定时请建议向院系办公室或国际处确认。\n\n";
+  }
+  const blocks = context.map((c) => {
+    const q = c.question || c.id;
+    return `[${c.id}] ${q}\n${c.answer || ""}`.trim();
+  });
+  return `${header}${blocks.join("\n\n")}\n\n---\n\n${question}`;
 }
 
 export function isAllowedOrigin(origin) {
@@ -139,6 +227,10 @@ function answerText(payload) {
     .trim();
 }
 
+function upstreamLooksRetryable(status) {
+  return status === 429 || (status >= 500 && status <= 599);
+}
+
 export function createRelay(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const env = options.env || process.env;
@@ -200,63 +292,86 @@ export function createRelay(options = {}) {
     }
     let lang = data.lang;
     if (lang == null || lang === "") lang = "zh";
-    if (lang !== "zh" && lang !== "ko") {
+    if (lang !== "zh" && lang !== "ko" && lang !== "en") {
       return json(400, { error: "invalid_lang" }, origin);
     }
     const history = sanitizeHistory(data.history);
+    const context = sanitizeFaqContext(data.context);
 
     const apiKey = env.ZHIPU_API_KEY;
     if (typeof apiKey !== "string" || !apiKey.trim()) {
       return json(503, { error: "not_configured" }, origin);
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let upstream;
-    try {
-      upstream = await fetchImpl(UPSTREAM_URL, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${apiKey.trim()}`,
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages: [
-            { role: "system", content: systemPrompt(lang, now()) },
-            ...history,
-            { role: "user", content: question },
-          ],
-          temperature: TEMPERATURE,
-          max_tokens: MAX_OUTPUT_TOKENS,
-          stream: false,
-        }),
-        signal: controller.signal,
-      });
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        return json(504, { error: "upstream_timeout" }, origin);
-      }
-      return json(502, { error: "upstream_failed" }, origin);
-    } finally {
-      clearTimeout(timer);
-    }
+    const primaryModel = resolvePrimaryModel(env);
+    const models = primaryModel === MODEL_FALLBACK ? [primaryModel] : [primaryModel, MODEL_FALLBACK];
+    const userContent = formatUserMessage(question, context, lang);
 
-    if (!upstream || !upstream.ok) {
-      return json(502, { error: "upstream_failed" }, origin);
+    let lastFailure = null;
+    for (let mi = 0; mi < models.length; mi++) {
+      const model = models[mi];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      let upstream;
+      try {
+        upstream = await fetchImpl(UPSTREAM_URL, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${apiKey.trim()}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: systemPrompt(lang, now(), model) },
+              ...history,
+              { role: "user", content: userContent },
+            ],
+            temperature: TEMPERATURE,
+            max_tokens: MAX_OUTPUT_TOKENS,
+            stream: false,
+          }),
+          signal: controller.signal,
+        });
+      } catch (err) {
+        clearTimeout(timer);
+        if (err && err.name === "AbortError") {
+          return json(504, { error: "upstream_timeout" }, origin);
+        }
+        lastFailure = "upstream_failed";
+        if (mi < models.length - 1) continue;
+        return json(502, { error: "upstream_failed" }, origin);
+      } finally {
+        clearTimeout(timer);
+      }
+
+      if (!upstream || !upstream.ok) {
+        lastFailure = "upstream_failed";
+        if (mi < models.length - 1 && upstreamLooksRetryable(upstream ? upstream.status : 0)) continue;
+        return json(502, { error: "upstream_failed" }, origin);
+      }
+      let payload;
+      try {
+        payload = await upstream.json();
+      } catch {
+        lastFailure = "upstream_failed";
+        if (mi < models.length - 1) continue;
+        return json(502, { error: "upstream_failed" }, origin);
+      }
+      let answer = answerText(payload);
+      if (!answer || answer.includes(apiKey.trim())) {
+        lastFailure = "empty_answer";
+        if (mi < models.length - 1) continue;
+        return json(502, { error: "empty_answer" }, origin);
+      }
+      if (answer.length > MAX_ANSWER_CHARS) answer = answer.slice(0, MAX_ANSWER_CHARS).trim();
+      if (!answer) {
+        lastFailure = "empty_answer";
+        if (mi < models.length - 1) continue;
+        return json(502, { error: "empty_answer" }, origin);
+      }
+      return json(200, { answer, model }, origin);
     }
-    let payload;
-    try {
-      payload = await upstream.json();
-    } catch {
-      return json(502, { error: "upstream_failed" }, origin);
-    }
-    let answer = answerText(payload);
-    if (!answer || answer.includes(apiKey.trim())) {
-      return json(502, { error: "empty_answer" }, origin);
-    }
-    if (answer.length > MAX_ANSWER_CHARS) answer = answer.slice(0, MAX_ANSWER_CHARS).trim();
-    if (!answer) return json(502, { error: "empty_answer" }, origin);
-    return json(200, { answer }, origin);
+    return json(502, { error: lastFailure || "upstream_failed" }, origin);
   };
 }
