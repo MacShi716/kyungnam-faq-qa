@@ -73,7 +73,12 @@ test.describe("FAQ hero search", () => {
     await page.locator("#btn-zh").click();
     await page.locator("#faq-search-input").fill("今天是星期几");
     await page.locator("#faq-search-input").press("Enter");
-    await expect(page.locator("#thread .card").last()).not.toContainText("Mock");
+    const card = page.locator("#thread .card").last();
+    await expect(card).not.toContainText("Mock");
+    await expect(card.locator(".badge.clock")).toHaveText("首尔时间 · 按本机时钟");
+    await expect(card.locator(".badge.ai")).toHaveCount(0);
+    await expect(card.locator(".ai-sources")).toHaveCount(0);
+    await expect(card).not.toContainText("官方 FAQ 中未找到相关条目");
     expect(posts.length).toBe(0);
   });
 
