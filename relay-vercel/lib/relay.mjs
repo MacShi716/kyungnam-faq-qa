@@ -230,13 +230,9 @@ function answerText(payload) {
     .trim();
 }
 
-/** GLM-4.5+ models think by default; that burns max_tokens and time, so turn it off for short FAQ answers. */
+/** GLM-4.5–4.7 models think by default (GLM-5.3+ reject "disabled"); that burns max_tokens and time, so turn it off for short FAQ answers. */
 export function modelSupportsThinkingToggle(model) {
-  return typeof model === "string" && /^glm-(4\.[5-9]|[5-9])/i.test(model);
-}
-
-function upstreamLooksRetryable(status) {
-  return status === 429 || (status >= 500 && status <= 599);
+  return typeof model === "string" && /^glm-4\.[5-7]/i.test(model);
 }
 
 export function createRelay(options = {}) {
@@ -363,7 +359,7 @@ export function createRelay(options = {}) {
 
       if (!upstream || !upstream.ok) {
         lastFailure = "upstream_failed";
-        if (mi < models.length - 1 && upstreamLooksRetryable(upstream ? upstream.status : 0)) continue;
+        if (mi < models.length - 1) continue; // any primary-model error (incl. 400 on an unsupported param) tries the fallback
         return json(502, { error: "upstream_failed" }, origin);
       }
       let payload;
