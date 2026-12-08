@@ -347,6 +347,7 @@ export function createRelay(options = {}) {
         clearTimeout(timer);
         if (err && err.name === "AbortError") {
           lastFailure = "upstream_timeout";
+          console.log(JSON.stringify({ relay: "upstream_timeout", model }));
           if (mi < models.length - 1) continue;
           return json(504, { error: "upstream_timeout" }, origin);
         }
@@ -359,6 +360,9 @@ export function createRelay(options = {}) {
 
       if (!upstream || !upstream.ok) {
         lastFailure = "upstream_failed";
+        let code = "";
+        try { code = String((await upstream.clone().json())?.error?.code || ""); } catch {}
+        console.log(JSON.stringify({ relay: "upstream_not_ok", model, status: upstream ? upstream.status : 0, code: code.slice(0, 12) }));
         if (mi < models.length - 1) continue; // any primary-model error (incl. 400 on an unsupported param) tries the fallback
         return json(502, { error: "upstream_failed" }, origin);
       }
