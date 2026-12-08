@@ -212,11 +212,14 @@ h1.blur-title {
 }
 .faq-search-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: stretch;
 }
 .faq-search-input {
-  flex: 1 1 auto;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 48px;
   padding: 0 14px;
   border-radius: 14px;
@@ -1158,6 +1161,7 @@ html[data-theme="dark"] .map-faq-btn {
   body[data-chat-state="empty"] { padding-bottom: 18px; }
   header.top { align-items: flex-start; gap: 10px; }
   .top-actions { flex-wrap: wrap; margin-left: 0; }
+  .top-controls { flex-wrap: wrap; max-width: 100%; }
 }
 @media (pointer: coarse), (prefers-reduced-motion: reduce) {
   .card:not(.user)::before,
@@ -1804,6 +1808,24 @@ const PUNCT = /[\s.,?!~。、，？！；;:：'"“”‘’()[\]{}<>《》·…
 const INVISIBLE = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
 const PLACEHOLDERS = ["[작성 필요]", "[작성 예정]", "[待填写]"];
 const THRESHOLD = 0.4;
+const SOURCE_MIN = 0.8;
+const SOURCE_MAX = 3;
+const SMALL_TALK_ONLY = /^(你好|您好|嗨|哈喽|谢谢|多谢|谢啦|再见|在吗|hi|hello|hey|thanks|thank you|bye|안녕|안녕하세요|고마워|고마워요|감사합니다|감사해요)[\s!！。.,，~？?]*$/i;
+const ASSISTANT_SELF = /(你是谁|你叫什么|你是什么|什么模型|哪个模型|什么大模型|你几岁|你多大|你是不是智谱|你是智谱|who are you|what are you|which model|what model|your name|how old are you|너는 누구|넌 누구|누구야|누구세요|무슨 모델|어떤 모델|몇 살)/i;
+/** Greetings, thanks, and questions about the assistant itself: no FAQ sources. */
+function isSmallTalk(text) {
+  const q = String(text || "").trim();
+  if (!q) return true;
+  return SMALL_TALK_ONLY.test(q) || ASSISTANT_SELF.test(q);
+}
+/** Keep only clearly relevant FAQ sources: score >= min, at least 60% of the best, at most SOURCE_MAX. */
+function relevantSources(ctx, min = SOURCE_MIN) {
+  const rows = (ctx || []).filter((c) => c && c.id && typeof c.score === "number" && c.score >= min);
+  rows.sort((a, b) => b.score - a.score);
+  if (!rows.length) return [];
+  const top = rows[0].score;
+  return rows.filter((c) => c.score >= top * 0.6).slice(0, SOURCE_MAX);
+}
 const AI_ENDPOINT = "https://kyungnam-faq-zhipu-relay.vercel.app/api/ask";
 const AI_TIMEOUT_MS = 15000;
 const AI_HISTORY_LIMIT = 8;
@@ -2525,8 +2547,8 @@ function suggestedFaqs(query, lang, limit) {
     box.className = "ai-sources";
     const lab = document.createElement("div");
     lab.className = "ai-sources-label";
-    const ranked = ctx.filter((c) => (c.score == null ? 0 : c.score) >= THRESHOLD);
-    const shown = ranked.length ? ranked : ctx.filter((c) => (c.score == null ? 0 : c.score) >= SEARCH_SHOW_MIN);
+    if (isSmallTalk(item.question)) return;
+    const shown = relevantSources(ctx, SOURCE_MIN);
     if (!shown.length) {
       lab.textContent = t("ai_no_sources");
       box.appendChild(lab);
@@ -2595,6 +2617,15 @@ function suggestedFaqs(query, lang, limit) {
     }
     panel.hidden = false;
   }
+  function clearFaqSearch() {
+    const input = $("faq-search-input");
+    if (input) input.value = "";
+    renderFaqSearch("");
+    const panel = $("faq-search-results");
+    if (panel) panel.hidden = true;
+    const askBtn = $("faq-search-ask");
+    if (askBtn) askBtn.hidden = true;
+  }
   function setupFaqSearch() {
     const input = $("faq-search-input");
     const askBtn = $("faq-search-ask");
@@ -2608,12 +2639,14 @@ function suggestedFaqs(query, lang, limit) {
         if (!q) return;
         if (typeof ClockSeoul !== "undefined" && typeof ClockSeoul.localClockAnswer === "function" && ClockSeoul.localClockAnswer(q, uiLang, new Date(), history)) {
           submitAsk(q);
+          clearFaqSearch();
           return;
         }
         const best = searchFaqs(q, detectLang(q), 1)[0];
         if (best && isConfidentMatch(q, best, detectLang(q))) submitAsk(q);
         else if (askBtn && !askBtn.hidden) submitAskAi(q);
         else submitAsk(q);
+        clearFaqSearch();
       }
     });
     if (askBtn) {
@@ -2737,13 +2770,13 @@ function suggestedFaqs(query, lang, limit) {
       return { role: "bot", kind: "match", faq: best.faq, answer, fellBack, related };
     }
     const suggestions = suggestedFaqs(text, qLang, 6).filter(unusedQuestion);
-    const contextFaqs = faqContextPayload(text, 5);
-    return { role: "bot", kind: "ai", question: text, ai: {}, suggestions, contextFaqs };
+    const contextFaqs = isSmallTalk(text) ? [] : faqContextPayload(text, 5);
+    return { role: "bot", kind: "ai", question: text, ai: {}, suggestions: isSmallTalk(text) ? [] : suggestions, contextFaqs };
   }
   function submitAskAi(text) {
     text = (text || "").trim();
     if (!text) return;
-    const contextFaqs = faqContextPayload(text, 5);
+    const contextFaqs = isSmallTalk(text) ? [] : faqContextPayload(text, 5);
     markSearched(text, null);
     history.push({ role: "user", text });
     history.push({ role: "bot", kind: "ai", question: text, ai: {}, suggestions: suggestedFaqs(text, detectLang(text), 6).filter(unusedQuestion), contextFaqs, forcedAi: true });
