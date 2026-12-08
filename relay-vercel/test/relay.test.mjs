@@ -512,3 +512,15 @@ test("a primary-model timeout falls back instead of returning 504", async () => 
   assert.equal(payload.model, MODEL_FALLBACK);
   assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK]);
 });
+
+test("identity answers are instructed in the first person in zh/ko/en", () => {
+  const zh = systemPrompt("zh", Date.UTC(2026, 11, 8), MODEL_PRIMARY);
+  const ko = systemPrompt("ko", Date.UTC(2026, 11, 8), MODEL_PRIMARY);
+  const en = systemPrompt("en", Date.UTC(2026, 11, 8), MODEL_PRIMARY);
+  assert.match(zh, /「我是庆南大学学生问答助手/);
+  assert.match(zh, /绝不要说「你是…助手」/);
+  assert.equal(zh.includes("时：你是庆南大学学生问答助手"), false);
+  assert.match(ko, /저는 경남대학교 학생 질문 도우미예요/);
+  assert.match(en, /I'm the Kyungnam University student Q&A assistant/);
+  assert.match(en, /Never say "You are the … assistant"/);
+});
