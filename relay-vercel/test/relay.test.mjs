@@ -471,3 +471,44 @@ test("primary model failures fall back to glm-4-flash", async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK]);
 });
+
+test("glm-4.7-flash is asked with thinking disabled; glm-4-flash is not", async () => {
+  const sent = [];
+  const handle = relay(async (_url, init) => {
+    const body = JSON.parse(init.body);
+    sent.push(body);
+    if (body.model === MODEL_PRIMARY) return new Response("{}", { status: 503 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  });
+  const res = await handle(post({ question: QUESTION }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(sent[0].thinking, { type: "disabled" });
+  assert.equal("thinking" in sent[1], false);
+});
+
+test("a primary-model timeout falls back instead of returning 504", async () => {
+  const models = [];
+  const handle = createRelay({
+    env: { ZHIPU_API_KEY: KEY },
+    fetchImpl: (_url, init) => {
+      const body = JSON.parse(init.body);
+      models.push(body.model);
+      if (body.model === MODEL_PRIMARY) {
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () => {
+            const err = new Error("aborted");
+            err.name = "AbortError";
+            reject(err);
+          });
+        });
+      }
+      return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: "fallback ok" } }] }), { status: 200 }));
+    },
+    timeoutMs: 30,
+  });
+  const res = await handle(post({ question: QUESTION }));
+  assert.equal(res.status, 200);
+  const payload = await res.json();
+  assert.equal(payload.model, MODEL_FALLBACK);
+  assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK]);
+});

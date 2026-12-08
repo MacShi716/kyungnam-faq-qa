@@ -6,6 +6,9 @@ export const MODEL_FALLBACK = "glm-4-flash";
 /** @deprecated use resolvePrimaryModel; kept for tests that import MODEL */
 export const MODEL = MODEL_PRIMARY;
 export const UPSTREAM_TIMEOUT_MS = 12000;
+/** Per-attempt budget when a fallback model is available (two attempts must fit maxDuration 20s). */
+export const PRIMARY_TIMEOUT_MS = 9000;
+export const FALLBACK_TIMEOUT_MS = 8000;
 export const MAX_BODY_BYTES = 16384;
 export const MAX_QUESTION_CHARS = 300;
 export const MAX_HISTORY_MESSAGES = 8;
@@ -227,6 +230,11 @@ function answerText(payload) {
     .trim();
 }
 
+/** GLM-4.5+ models think by default; that burns max_tokens and time, so turn it off for short FAQ answers. */
+export function modelSupportsThinkingToggle(model) {
+  return typeof model === "string" && /^glm-(4\.[5-9]|[5-9])/i.test(model);
+}
+
 function upstreamLooksRetryable(status) {
   return status === 429 || (status >= 500 && status <= 599);
 }
@@ -311,7 +319,12 @@ export function createRelay(options = {}) {
     for (let mi = 0; mi < models.length; mi++) {
       const model = models[mi];
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const attemptMs = options.timeoutMs != null
+        ? timeoutMs
+        : models.length > 1
+          ? (mi === 0 ? PRIMARY_TIMEOUT_MS : FALLBACK_TIMEOUT_MS)
+          : timeoutMs;
+      const timer = setTimeout(() => controller.abort(), attemptMs);
       let upstream;
       try {
         upstream = await fetchImpl(UPSTREAM_URL, {
@@ -322,6 +335,7 @@ export function createRelay(options = {}) {
           },
           body: JSON.stringify({
             model,
+            ...(modelSupportsThinkingToggle(model) ? { thinking: { type: "disabled" } } : {}),
             messages: [
               { role: "system", content: systemPrompt(lang, now(), model) },
               ...history,
@@ -336,6 +350,8 @@ export function createRelay(options = {}) {
       } catch (err) {
         clearTimeout(timer);
         if (err && err.name === "AbortError") {
+          lastFailure = "upstream_timeout";
+          if (mi < models.length - 1) continue;
           return json(504, { error: "upstream_timeout" }, origin);
         }
         lastFailure = "upstream_failed";
