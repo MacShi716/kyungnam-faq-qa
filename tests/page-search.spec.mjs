@@ -41,7 +41,7 @@ test.describe("FAQ hero search", () => {
     await expect(page.locator("#faq-search-results")).toContainText("휴학");
 
     await page.locator("#btn-en").click();
-    await input.fill("completely unknown dorm refund policy xyz");
+    await input.fill("completely unknown parking permit policy xyz");
     await expect(page.locator("#faq-search-ask")).toBeVisible();
   });
 
