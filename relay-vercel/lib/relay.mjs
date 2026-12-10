@@ -156,8 +156,13 @@ export function sanitizeFaqContext(raw) {
 }
 
 /** @param {string} question @param {ReturnType<typeof sanitizeFaqContext>} context @param {"zh"|"ko"|"en"} lang */
+const NO_EXCERPT_NOTE = {
+  zh: "（系统提示：本次没有官方 FAQ 摘录。如果上面的问题涉及庆南大学的设施、规定、日期、电话、费用或办事流程，只回答“官方 FAQ 里没有这一条，请向院系办公室或国际处确认”，不要猜测；闲聊或与学校无关的问题照常简短回答。）",
+  ko: "(시스템 안내: 이번에는 공식 FAQ 발췌가 없습니다. 위 질문이 경남대학교의 시설, 규정, 날짜, 전화번호, 비용, 절차에 관한 것이라면 \"공식 FAQ에 해당 항목이 없으니 학과 사무실이나 국제처에 확인하세요\"라고만 답하고 추측하지 마세요. 잡담이나 학교와 무관한 질문은 평소처럼 짧게 답하세요.)",
+  en: "(System note: no official FAQ excerpt is attached. If the question above is about Kyungnam University facilities, rules, dates, phone numbers, fees or procedures, answer only: \"The official FAQ has no entry for this; please confirm with your department office or the international office.\" Do not guess. Small talk or unrelated questions: answer briefly as usual.)",
+};
 export function formatUserMessage(question, context, lang) {
-  if (!context.length) return question;
+  if (!context.length) return `${question}\n\n${NO_EXCERPT_NOTE[lang] || NO_EXCERPT_NOTE.zh}`;
   let header;
   if (lang === "ko") {
     header =
