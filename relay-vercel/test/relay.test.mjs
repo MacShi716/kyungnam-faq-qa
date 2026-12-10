@@ -175,7 +175,8 @@ test("POST returns a trimmed answer and defaults the language to Chinese", async
     const sent = JSON.parse(init.body);
     seenLang = sent.messages[0].content;
     assert.deepEqual(sent.messages.map((m) => m.role), ["system", "user"]);
-    assert.equal(sent.messages[1].content, QUESTION);
+    assert.equal(sent.messages[1].content.startsWith(QUESTION), true);
+    assert.match(sent.messages[1].content, /官方 FAQ 摘录/);
     assert.equal(sent.temperature, TEMPERATURE);
     assert.equal(sent.model, MODEL);
     return new Response(JSON.stringify({ choices: [{ message: { content: "  模拟回答  " } }] }), { status: 200 });
@@ -338,7 +339,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
 
   assert.equal((await handle(post({ question: "第一问" }))).status, 200);
   assert.deepEqual(seen.messages.map((m) => m.role), ["system", "user"]);
-  assert.equal(seen.messages.at(-1).content, "第一问");
+  assert.equal(seen.messages.at(-1).content.startsWith("第一问\n\n"), true);
   assert.match(seen.messages[0].content, /用户用什么语言/);
 
   assert.equal((await handle(post({ question: "第二问", history: [] }))).status, 200);
@@ -347,7 +348,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
   for (const history of [null, "nope", { role: "user", content: "x" }, 4]) {
     assert.equal((await handle(post({ question: "仍然可以", history }))).status, 200);
     assert.deepEqual(seen.messages.map((m) => m.role), ["system", "user"]);
-    assert.equal(seen.messages[1].content, "仍然可以");
+    assert.equal(seen.messages[1].content.startsWith("仍然可以"), true);
   }
 
   const res = await handle(post({
@@ -363,7 +364,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
     ],
   }));
   assert.equal(res.status, 200);
-  assert.deepEqual(seen.messages.map((m) => ({ role: m.role, content: m.role === "system" ? "prompt" : m.content })), [
+  assert.deepEqual(seen.messages.map((m) => ({ role: m.role, content: m.role === "system" ? "prompt" : m.content.replace(/\n\n（系统提示：[\s\S]*$/, "") })), [
     { role: "system", content: "prompt" },
     { role: "user", content: "你几岁了" },
     { role: "assistant", content: "我没有年龄。" },
@@ -382,7 +383,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
   }));
   assert.equal(korean.status, 200);
   assert.match(seen.messages[0].content, /질문과 같은 언어/);
-  assert.equal(seen.messages.at(-1).content, "너 몇 살이야?");
+  assert.equal(seen.messages.at(-1).content.startsWith("너 몇 살이야?"), true);
   assert.equal(seen.messages[1].content, "나는 누구인가요?");
 });
 
@@ -406,7 +407,7 @@ test("a full multi-turn body fits, and a larger body never calls upstream", asyn
     assert.equal(sent.messages.length, MAX_HISTORY_MESSAGES + 2);
     assert.equal(sent.messages[0].role, "system");
     assert.equal(sent.messages.at(-1).role, "user");
-    assert.equal(sent.messages.at(-1).content.length, MAX_QUESTION_CHARS);
+    assert.equal(sent.messages.at(-1).content.startsWith("问".repeat(MAX_QUESTION_CHARS)), true);
     assert.equal(sent.messages[1].content.length, MAX_HISTORY_CHARS);
     return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
   });
@@ -718,4 +719,17 @@ test("prompts forbid guessing school facts when no excerpt is attached and ask f
   assert.match(systemPrompt("zh", fixed), /超出本站范围/);
   assert.match(systemPrompt("ko", fixed), /사이트의 범위를 벗어난다/);
   assert.match(systemPrompt("en", fixed), /outside this site's scope/);
+});
+
+test("without FAQ excerpts the user turn carries a no-guessing reminder in the question language; with excerpts it does not", async () => {
+  const seen = [];
+  const handle = relay(async (_u, init) => { seen.push(JSON.parse(init.body).messages.at(-1).content); return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 }); });
+  await handle(post({ question: "学校有健身房吗", lang: "zh" }));
+  await handle(post({ question: "교내에 편의점 있어요?", lang: "ko" }));
+  await handle(post({ question: "is there a gym?", lang: "en" }));
+  assert.match(seen[0], /不要猜测/);
+  assert.match(seen[1], /추측하지 마세요/);
+  assert.match(seen[2], /Do not guess/);
+  await handle(post({ question: "宿舍", lang: "zh", context: [{ id: "F07", question: "宿舍怎么申请", answer: "官方答案" }] }));
+  assert.equal(/不要猜测，闲聊/.test(seen[3]) || /系统提示/.test(seen[3]), false);
 });
