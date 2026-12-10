@@ -8,7 +8,7 @@ const end = html.indexOf("\n  let uiLang");
 const k = html.indexOf("  const EN_LEFTOVER_FIXES");
 const j = html.indexOf("\n  }\n", html.indexOf("  function polishEnglish(text, src)")) + 4;
 const api = new Function(`let uiLang = "zh";${html.slice(start, end)}\n${html.slice(k, j)}
-  return { isUncoveredExistence, groundAiAnswer, polishEnglish, FAQ_DATA };`)();
+  return { isUncoveredExistence, groundAiAnswer, polishEnglish, verifyTranslation, FAQ_DATA };`)();
 
 test("existence questions about things no FAQ mentions are flagged; covered ones are not", () => {
   for (const q of ["学校有游泳池吗", "学校有没有游泳池", "学校附近有地铁吗", "学校有健身房吗", "학교에 수영장 있어요?", "Does the school have a swimming pool?"]) {
@@ -47,4 +47,13 @@ test("English translation polish removes leftover Chinese and normalizes names, 
   assert.equal(api.polishEnglish("The main gate (main gate) is located", "正门（정문）"), "The main gate (정문) is located");
   const dorm = "Geonhwa Apartment [Military · male] 533,000 KRW";
   assert.equal(api.polishEnglish(dorm, ""), dorm);
+});
+
+test("translation check accepts month names and '1 million' for 100万, but still rejects wrong numbers", () => {
+  assert.equal(api.verifyTranslation("申请期间：每年6月、12月", "Application period: June and December each year."), true);
+  assert.equal(api.verifyTranslation("最高100万韩元罚款或最高200万韩元过失金", "A fine of up to 1 million KRW or up to 2 million KRW."), true);
+  assert.equal(api.verifyTranslation("12.08~12.11 补课周", "December 8-11 makeup week"), true);
+  assert.equal(api.verifyTranslation("申请期间为每年12月", "The application period is every November."), false);
+  assert.equal(api.verifyTranslation("罚款最高100万韩元", "A fine of up to 2 million KRW."), false);
+  assert.equal(api.verifyTranslation("咨询 055-249-2025", "Contact the office."), false);
 });
