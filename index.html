@@ -1881,7 +1881,7 @@ const AI_ENDPOINT = "https://kyungnam-faq-zhipu-relay.vercel.app/api/ask";
 const AI_FIRST_TOKEN_MS = 7000;
 const AI_SLOW_NOTICE_MS = 4500;
 const AI_TOTAL_MS = 15000;
-const TR_TIMEOUT_MS = 15000;
+const TR_TIMEOUT_MS = 25000;
 const TR_MAX_CHARS = 1800;
 /* Official English pages of Kyungnam University (https://www.kyungnam.ac.kr/en/...), linked as a pointer only. */
 const EN_OFFICIAL = {
@@ -3239,12 +3239,17 @@ function suggestedFaqs(query, lang, limit) {
     fetch(AI_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "translate", lang: "en", text: src }),
+      body: JSON.stringify({ mode: "translate", lang: "en", text: src, stream: true }),
       signal: ctrl ? ctrl.signal : undefined,
     })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("http"))))
-      .then((data) => {
-        const out = data && typeof data.answer === "string" ? data.answer.trim() : "";
+      .then(async (r) => {
+        if (!r.ok) throw new Error("http");
+        if (r.body && typeof r.body.getReader === "function" && /ndjson/i.test(r.headers.get("content-type") || "")) return readAiStream(r, () => {});
+        const data = await r.json();
+        return data && typeof data.answer === "string" ? data.answer : "";
+      })
+      .then((text) => {
+        const out = String(text || "").trim();
         if (!verifyTranslation(src, out)) throw new Error("unverified");
         rec.state = "done";
         rec.text = out;

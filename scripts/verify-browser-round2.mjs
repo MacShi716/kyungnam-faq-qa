@@ -120,6 +120,17 @@ for (const [name, w, h] of [["desktop", 1280, 800], ["mobile", 390, 800]]) {
   // a mocked translation that drops numbers is rejected -> Chinese stays
   ok(/(Chinese|中文|宿舍)/.test(en), `${name} unverified translation falls back to Chinese (${en.slice(0, 60).replace(/\n/g, " ")})`);
   await s.ctx.close();
+  // a verified (streamed) translation is shown with the note and a toggle back to the Chinese original
+  s = await mk(w, h, (route, body) => body.mode === "translate"
+    ? nd(route, [{ d: "Official notice: " }, { d: body.text.replace(/[\u4e00-\u9fff\uff08\uff09\uff0c\u3002\uff1b\uff1a\u3001\u201c\u201d\uff1f\uff01\u00b7]/g, " ") }, { done: true, model: "m" }])
+    : route.fulfill({ status: 500, headers: CORS, body: "{}" }));
+  await s.page.locator("#btn-en").click();
+  await ask(s.page, "how do I apply for the dormitory");
+  await s.page.waitForFunction(() => /Machine-translated/.test(document.querySelector("#thread").innerText), null, { timeout: 8000 });
+  ok(/Official notice:/.test(await txt(s.page)) && /Show Chinese original/.test(await txt(s.page)), `${name} verified translation shown with note + toggle`);
+  await s.page.locator(".tr-toggle").click();
+  ok(/汉马生活馆/.test(await txt(s.page)) && /Show English translation/.test(await txt(s.page)), `${name} toggle shows the Chinese original`);
+  await s.ctx.close();
   s = await mk(w, h, (route, body) => body.mode === "translate"
     ? route.fulfill({ status: 200, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ answer: "Mock translation that keeps nothing important at all here" }) })
     : route.fulfill({ status: 500, headers: CORS, body: "{}" }));
