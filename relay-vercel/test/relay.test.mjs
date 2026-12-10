@@ -18,6 +18,7 @@ import {
   sanitizeFaqContext,
   sanitizeHistory,
   systemPrompt,
+  dedupeOfficeConfirm,
 } from "../lib/relay.mjs";
 
 const KEY = "test-key-not-a-secret";
@@ -732,4 +733,18 @@ test("without FAQ excerpts the user turn carries a no-guessing reminder in the q
   assert.match(seen[2], /Do not guess/);
   await handle(post({ question: "宿舍", lang: "zh", context: [{ id: "F07", question: "宿舍怎么申请", answer: "官方答案" }] }));
   assert.equal(/不要猜测，闲聊/.test(seen[3]) || /系统提示/.test(seen[3]), false);
+});
+
+test("dedupeOfficeConfirm keeps one Korean office sentence", () => {
+  const twice = "공식 FAQ에 해당 항목이 없습니다. 학과 사무실이나 국제처에 확인하세요. 자세한 내용은 학과 사무실이나 국제처에 확인하세요.";
+  const out = dedupeOfficeConfirm(twice, "ko");
+  assert.equal((out.match(/학과 사무실이나 국제처에 확인하세요/g) || []).length, 1);
+});
+
+test("system prompts tell the model to follow the latest question language and not repeat the office line", () => {
+  const fixed = Date.UTC(2026, 11, 10, 0, 0, 0);
+  assert.match(systemPrompt("ko", fixed), /최근 사용자 질문의 언어/);
+  assert.match(systemPrompt("ko", fixed), /한 번만/);
+  assert.match(systemPrompt("zh", fixed), /最近一条用户问题/);
+  assert.match(systemPrompt("en", fixed), /latest user question/);
 });

@@ -1918,6 +1918,25 @@ const MODE_NOT_MENTIONED = {
   ko: "공식 FAQ에는 지하철에 대한 내용이 없습니다. 학과 사무실이나 국제처에 확인하세요.",
   en: "The official FAQ does not mention the subway; please confirm with your department office or the international office.",
 };
+/** Collapse a repeated "ask the department / international office" sentence (models often echo the system prompt twice in Korean). */
+function dedupeOfficeConfirm(text, lang) {
+  let out = String(text || "");
+  if (!out) return out;
+  const re = lang === "ko"
+    ? /학과\s*사무실(?:이나|또는|·|\/)?\s*국제처[^\n.。!！?？]*확인(?:하세요|해\s*주세요|해\s*주시|하라고\s*안내)[^.。!！?？\n]*[.。!！?？]?/g
+    : lang === "en"
+      ? /\b(?:please\s+)?(?:confirm(?:\s+this)?\s+with|contact)\s+(?:your\s+)?(?:department(?:\s+office)?|the\s+international\s+office)(?:\s+or\s+(?:your\s+)?(?:department(?:\s+office)?|the\s+international\s+office))?[^\n.?!]*[.?!]?/gi
+      : /(?:请)?向(?:院系办公室|国际处)(?:或(?:院系办公室|国际处))?确认[^\n.。!！?？]*/g;
+  const hits = out.match(re) || [];
+  if (hits.length < 2) return out;
+  let seen = false;
+  out = out.replace(re, (m) => {
+    if (seen) return "";
+    seen = true;
+    return m;
+  });
+  return out.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").replace(/\s+([.。!！?？])/g, "$1").replace(/([.。!！?？])\1+/g, "$1").trim();
+}
 /** Remove claims the FAQ data does not support: "the school has no X" for an X no FAQ mentions, and invented travel times. */
 function groundAiAnswer(question, answer, lang) {
   let out = String(answer || "");
@@ -1944,6 +1963,7 @@ function groundAiAnswer(question, answer, lang) {
       }
     }
   }
+  out = dedupeOfficeConfirm(out, L);
   return out || String(answer || "");
 }
 const SCOPE_ANSWERS = {
@@ -2229,6 +2249,8 @@ function isMapQuery(query) {
 }
 function isConfidentMatch(query, row, lang) {
   if (!row) return false;
+  // "庆南大学有游泳池吗" shares "庆南大学" with the address FAQ; do not treat uncovered existence questions as FAQ hits.
+  if (isUncoveredExistence(query) || (row.q && isUncoveredExistence(row.q))) return false;
   if (row.pinned) return true;
   if (row.en !== undefined) return !!row.enOK;
   if (row.bmOK) return true;
@@ -3308,11 +3330,12 @@ function suggestedFaqs(query, lang, limit) {
     if (typeof ClockSeoul === "undefined" || typeof ClockSeoul.localClockAnswer !== "function") return null;
     const answer = ClockSeoul.localClockAnswer(text, uiLang, new Date(), history);
     if (!answer) return null;
+    const aLang = typeof ClockSeoul.answerLangForClock === "function" ? ClockSeoul.answerLangForClock(text, uiLang) : answerLangFor(text, uiLang);
     return {
       role: "bot",
       kind: "ai",
       question: text,
-      ai: { [uiLang]: { state: "done", answer } },
+      ai: { [aLang]: { state: "done", answer } },
       suggestions: [],
       localClock: true,
     };
@@ -3334,7 +3357,7 @@ function suggestedFaqs(query, lang, limit) {
     const scoped = scopeReply(text);
     if (scoped) return scoped;
     const suggestions = suggestedFaqs(text, qLang, 6).filter(unusedQuestion);
-    const contextFaqs = isSmallTalk(text) ? [] : faqContextPayload(text, 5);
+    const contextFaqs = (isSmallTalk(text) || isUncoveredExistence(text)) ? [] : faqContextPayload(text, 5);
     return { role: "bot", kind: "ai", question: text, ai: {}, suggestions: isSmallTalk(text) ? [] : suggestions, picks: isSmallTalk(text) ? [] : quickPicks(text, qLang), contextFaqs };
   }
   function submitAskAi(text) {
@@ -3355,7 +3378,7 @@ function suggestedFaqs(query, lang, limit) {
       scrollToEnd();
       return;
     }
-    const contextFaqs = isSmallTalk(text) ? [] : faqContextPayload(text, 5);
+    const contextFaqs = (isSmallTalk(text) || isUncoveredExistence(text)) ? [] : faqContextPayload(text, 5);
     markSearched(text, null);
     history.push({ role: "user", text });
     history.push({ role: "bot", kind: "ai", question: text, ai: {}, suggestions: suggestedFaqs(text, detectLang(text), 6).filter(unusedQuestion), picks: isSmallTalk(text) ? [] : quickPicks(text, detectLang(text)), contextFaqs, forcedAi: true });
@@ -3383,8 +3406,7 @@ function suggestedFaqs(query, lang, limit) {
     if (item.kind !== "ai" || !item.ai) return "";
     const preferred = item.ai[lang];
     if (preferred && preferred.state === "done") return clipHistoryText(preferred.answer);
-    const other = item.ai[lang === "ko" ? "zh" : "ko"];
-    if (other && other.state === "done") return clipHistoryText(other.answer);
+    // Never fall back to another language: after 中文→한국어 UI switch that reused a Chinese assistant turn and the model kept answering in Chinese.
     return "";
   }
   function conversationHistory(current, lang) {
@@ -3649,6 +3671,9 @@ function suggestedFaqs(query, lang, limit) {
       });
     return rec;
   }
+  function replyLang(item) {
+    return answerLangFor((item && item.question) || "", uiLang);
+  }
   function otherAiLang(lang) {
     if (lang === "ko") return "zh";
     if (lang === "zh") return "ko";
@@ -3671,8 +3696,9 @@ function suggestedFaqs(query, lang, limit) {
     return item.ai[lang] || item.ai[otherAiLang(lang)] || {};
   }
   function retryAi(item) {
-    delete item.ai[uiLang];
-    requestAi(item, uiLang);
+    const lang = replyLang(item);
+    delete item.ai[lang];
+    requestAi(item, lang);
     skipEnter = true;
     render();
     skipEnter = false;
@@ -3941,10 +3967,11 @@ function suggestedFaqs(query, lang, limit) {
           card.append(lab, chips);
         }
       } else {
-        ensureAi(item, uiLang);
-        const st = aiStateOf(item, uiLang);
+        const aLang = replyLang(item);
+        ensureAi(item, aLang);
+        const st = aiStateOf(item, aLang);
         if (st === "pending") {
-          const rec = aiRecord(item, uiLang);
+          const rec = aiRecord(item, aLang);
           if (rec.partial) {
             const badge = document.createElement("div");
             badge.className = "badge ai";
@@ -3973,12 +4000,12 @@ function suggestedFaqs(query, lang, limit) {
           return;
         }
         if (st === "done") {
-          const answer = item.ai[uiLang].answer;
+          const answer = (item.ai[aLang] || item.ai[otherAiLang(aLang)] || {}).answer;
           const badge = document.createElement("div");
           badge.className = item.localClock ? "badge clock" : "badge ai";
           badge.textContent = t(item.localClock ? "clock_badge" : "ai_badge");
           if (item.localKind === "scope") badge.textContent = t("scope_badge");
-          const split = splitNotes(answer, uiLang);
+          const split = splitNotes(answer, aLang);
           const body = document.createElement("p");
           body.className = "answer-body";
           body.innerHTML = linkify(split.body);
@@ -4014,7 +4041,7 @@ function suggestedFaqs(query, lang, limit) {
         } else {
           const body = document.createElement("p");
           body.dataset.state = "ai-error";
-          body.dataset.reason = aiRecord(item, uiLang).reason || "unknown";
+          body.dataset.reason = aiRecord(item, aLang).reason || "unknown";
           body.textContent = t("ai_error");
           const chips = document.createElement("div");
           chips.className = "chips";

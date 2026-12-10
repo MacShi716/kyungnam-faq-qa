@@ -31,3 +31,11 @@ test("tuition FAQ no longer carries the internal editorial bracket note", () => 
   assert.ok(!html.includes("[未经官方确认的数字不提供]"));
   assert.ok(!html.includes("[공식 확인이 안 된 숫자는 제공하지 않습니다]"));
 });
+
+test("uncovered existence questions are not accepted as a FAQ hit (e.g. pool vs address F41)", () => {
+  for (const q of ["庆南大学有游泳池吗", "学校有游泳池吗", "학교 수영장 있어요", "is there a swimming pool on campus"]) {
+    assert.equal(acc(q), null, q);
+  }
+  assert.equal(acc("学校地址"), "F41");
+  assert.equal(acc("경남대학교 주소 알려주세요"), "F41");
+});
