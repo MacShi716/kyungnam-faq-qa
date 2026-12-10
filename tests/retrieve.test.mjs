@@ -181,7 +181,7 @@ test("school queries still recommend relevant FAQs", () => {
 test("stored questions keep their current retrieval result", () => {
   const api = loadApi();
   const knownOverlap = new Map([
-    ["ko\t중앙도서관 위치 알려주세요", "F26"],
+    ["ko\t중앙도서관 위치 알려주세요", "F62"], // a location question: the building FAQ answers it
   ]);
   const failures = [];
   for (const faq of api.FAQ_DATA) {
