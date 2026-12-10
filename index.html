@@ -1998,13 +1998,31 @@ function trHash(text) {
   return h.toString(36);
 }
 /* A machine translation is shown only if it keeps every number (2+ digits), phone and URL of the source. */
+const EN_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const EN_SMALL = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+/* English translations may spell out months ("December") or write 100万 as "1 million"; rewrite those to digits before the number check. */
+function normalizeEnglishNumbers(text) {
+  let out = String(text || "");
+  out = out.replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/gi, (m) => {
+    const i = EN_MONTHS.indexOf(m.toLowerCase()) + 1;
+    return ` ${i} ${String(i).padStart(2, "0")} `;
+  });
+  out = out.replace(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(million|hundred thousand|thousand)\b/gi, (m, n, unit) => {
+    const v = /^\d+$/.test(n) ? Number(n) : EN_SMALL[n.toLowerCase()];
+    const mult = unit.toLowerCase() === "million" ? 1000000 : unit.toLowerCase() === "hundred thousand" ? 100000 : 1000;
+    const total = v * mult;
+    return ` ${total} ${total / 10000} `;
+  });
+  out = out.replace(/(^|[^\d.])(\d)(?![\d.])/g, (m, pre, d) => `${pre}${d} 0${d}`);
+  return out;
+}
 function verifyTranslation(src, out) {
   const a = String(src || "");
   const b = String(out || "").trim();
   if (b.length < 8 || !/[A-Za-z]{3}/.test(b)) return false;
   if (b.length > a.length * 6 + 200) return false;
   if ((b.match(/[\u4e00-\u9fff]/g) || []).length > 6) return false;
-  const flat = b.replace(/(\d),(?=\d)/g, "$1");
+  const flat = normalizeEnglishNumbers(b.replace(/(\d),(?=\d)/g, "$1"));
   const nums = a.replace(/(\d),(?=\d)/g, "$1").match(/\d{2,}/g) || [];
   for (const n of nums) if (flat.indexOf(n) < 0) return false;
   const urls = a.match(/https?:\/\/[A-Za-z0-9][A-Za-z0-9\-._~:\/?#\[\]@!$&'*+,;=%]*/g) || [];
@@ -2800,7 +2818,7 @@ function suggestedFaqs(query, lang, limit) {
       return uiLang === "ko" ? "링크 열기" : "打开链接";
     }
     if (host === "inews.kyungnam.ac.kr") {
-      return uiLang === "ko" ? "경남대 캠퍼스맵 보기" : "查看庆南大学校园地图";
+      return uiLang === "ko" ? "경남대 캠퍼스맵 보기" : uiLang === "en" ? "View Kyungnam University campus map" : "查看庆南大学校园地图";
     }
     const bits = path.split("/").filter(Boolean).slice(0, 2);
     if (host && bits.length) return host + "/" + bits.join("/");
@@ -3544,6 +3562,9 @@ function suggestedFaqs(query, lang, limit) {
     [/\bHaneul Building \(한마관\)/g, "Hanma Hall (한마관)"],
     [/\(Hanma관,/g, "(한마관,"],
     [/\bThe main gate \(main gate\)/g, "The main gate (정문)"],
+    [/\bYueyingchi\b/g, "Woryeong Pond"],
+    [/\bGu Yun Guan \(Gohun관\)/g, "Goun Hall (고운관)"],
+    [/\bBajiao Pavilion \(Pailangzheng\)/g, "Octagonal Pavilion (팔각정)"],
   ];
   /* Korean official names that the source writes but the model dropped or romanized: put the Korean name back in parentheses. */
   const EN_KO_NAME_RESTORE = [
