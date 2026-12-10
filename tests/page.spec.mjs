@@ -488,6 +488,27 @@ test("a pending AI reply is left out of the next request", async ({ page }) => {
   release();
 });
 
+
+test("Chinese history must not leak into a Korean ask after UI switch", async ({ page }) => {
+  const posts = await installAi(page, (route, _n, body) => {
+    const lang = JSON.parse(body).lang;
+    return fulfillJson(route, 200, { answer: lang === "ko" ? MOCK_KO : MOCK_ZH });
+  });
+  await page.goto("/");
+  await ask(page, "你几岁了");
+  await expect(bot(page)).toContainText(MOCK_ZH);
+  expect(posted(posts).at(-1).lang).toBe("zh");
+  await page.locator("#btn-ko").click();
+  await ask(page, "나는 누구인가요?");
+  await expect(bot(page)).toContainText(MOCK_KO);
+  const ko = posted(posts).at(-1);
+  expect(ko.lang).toBe("ko");
+  expect(ko.question).toBe("나는 누구인가요?");
+  // Prior Chinese assistant text must not be replayed into the Korean request.
+  expect(JSON.stringify(ko.history)).not.toContain(MOCK_ZH);
+  expect(ko.history.every((m) => m.role === "user" || !/[一-鿿]/.test(m.content))).toBe(true);
+});
+
 test("FAQ answers are prior turns, and Korean follow-ups keep that language", async ({ page }) => {
   const posts = await installAi(page, (route, _n, body) => {
     const lang = JSON.parse(body).lang;

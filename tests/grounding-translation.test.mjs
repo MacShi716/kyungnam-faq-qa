@@ -8,7 +8,7 @@ const end = html.indexOf("\n  let uiLang");
 const k = html.indexOf("  const EN_LEFTOVER_FIXES");
 const j = html.indexOf("\n  }\n", html.indexOf("  function polishEnglish(text, src)")) + 4;
 const api = new Function(`let uiLang = "zh";${html.slice(start, end)}\n${html.slice(k, j)}
-  return { isUncoveredExistence, groundAiAnswer, polishEnglish, verifyTranslation, FAQ_DATA };`)();
+  return { isUncoveredExistence, groundAiAnswer, dedupeOfficeConfirm, polishEnglish, verifyTranslation, FAQ_DATA };`)();
 
 test("existence questions about things no FAQ mentions are flagged; covered ones are not", () => {
   for (const q of ["学校有游泳池吗", "学校有没有游泳池", "学校附近有地铁吗", "学校有健身房吗", "학교에 수영장 있어요?", "Does the school have a swimming pool?"]) {
@@ -64,4 +64,15 @@ test("polish replaces leftover Chinese college names so the translation passes v
   const out = api.polishEnglish(raw, src);
   assert.ok(!/[师未来生活]/u.test(out));
   assert.ok(out.includes("College of Education"));
+});
+
+test("庆南大学有游泳池吗 is an uncovered existence question", () => {
+  assert.equal(api.isUncoveredExistence("庆南大学有游泳池吗"), true);
+});
+
+test("groundAiAnswer collapses a repeated Korean office-confirm sentence", () => {
+  const twice = "공식 FAQ에는 수영장에 대한 내용이 없습니다. 학과 사무실이나 국제처에 확인하세요. 학과 사무실이나 국제처에 확인하세요.";
+  const out = api.groundAiAnswer("학교에 수영장 있어요?", twice, "ko");
+  const n = (out.match(/학과 사무실이나 국제처에 확인하세요/g) || []).length;
+  assert.equal(n, 1, out);
 });
