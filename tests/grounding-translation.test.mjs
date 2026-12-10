@@ -57,3 +57,11 @@ test("translation check accepts month names and '1 million' for 100万, but stil
   assert.equal(api.verifyTranslation("罚款最高100万韩元", "A fine of up to 2 million KRW."), false);
   assert.equal(api.verifyTranslation("咨询 055-249-2025", "Contact the office."), false);
 });
+
+test("polish replaces leftover Chinese college names so the translation passes verification", () => {
+  const src = "申请限制学科：师范大学全部学科、未来生活大学全部";
+  const raw = "Application restrictions: all departments of 师范大学, all of 未来生活大学 사범";
+  const out = api.polishEnglish(raw, src);
+  assert.ok(!/[师未来生活]/u.test(out));
+  assert.ok(out.includes("College of Education"));
+});

@@ -3565,6 +3565,8 @@ function suggestedFaqs(query, lang, limit) {
     [/\bYueyingchi\b/g, "Woryeong Pond"],
     [/\bGu Yun Guan \(Gohun관\)/g, "Goun Hall (고운관)"],
     [/\bBajiao Pavilion \(Pailangzheng\)/g, "Octagonal Pavilion (팔각정)"],
+    [/师范大学/g, "College of Education (사범대학)"],
+    [/未来生活大学/g, "Future Life University (미래라이프대학)"],
   ];
   /* Korean official names that the source writes but the model dropped or romanized: put the Korean name back in parentheses. */
   const EN_KO_NAME_RESTORE = [
@@ -3629,9 +3631,9 @@ function suggestedFaqs(query, lang, limit) {
         return data && typeof data.answer === "string" ? data.answer : "";
       })
       .then((text) => {
-        const raw = String(text || "").trim();
+        const raw = polishEnglish(String(text || "").trim(), src);
         if (!verifyTranslation(src, raw)) throw new Error("unverified");
-        const out = polishEnglish(raw, src);
+        const out = raw;
         rec.state = "done";
         rec.text = out;
         trStoreSet(key, out);
