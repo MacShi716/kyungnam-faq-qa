@@ -728,7 +728,7 @@ test("without FAQ excerpts the user turn carries a no-guessing reminder in the q
   await handle(post({ question: "교내에 편의점 있어요?", lang: "ko" }));
   await handle(post({ question: "is there a gym?", lang: "en" }));
   assert.match(seen[0], /不要猜测/);
-  assert.match(seen[1], /추측하지 마세요/);
+  assert.match(seen[1], /추측하지 말/);
   assert.match(seen[2], /Do not guess/);
   await handle(post({ question: "宿舍", lang: "zh", context: [{ id: "F07", question: "宿舍怎么申请", answer: "官方答案" }] }));
   assert.equal(/不要猜测，闲聊/.test(seen[3]) || /系统提示/.test(seen[3]), false);

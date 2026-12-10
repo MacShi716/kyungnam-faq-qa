@@ -60,6 +60,8 @@ function promptLines(modelLabel) {
     "- 只有用户询问自己的身份、账号、学号或私人档案时，才说明你看不到这些个人信息。问助手自己时不要说这句话。",
     "- 不要编造学校的日期、电话、费用、网址、房间号或办公室规定。官方事实没有把握时，直接说不确定，并建议向院系办公室或国际处确认。",
     "- 不要声称有校车或校园班车，也不要编造校车信息。",
+    "- 摘录里没有提到的设施、交通方式或服务，不要判断它“有”或“没有”。不要说“学校没有游泳池”“学校附近没有地铁”这类话，只说“官方 FAQ 里没有提到……”，并建议向院系办公室或国际处确认。",
+    "- 交通问题只转述摘录里写到的交通方式（例如公交线路）。用户问到摘录没写的方式（例如地铁）时，说明官方 FAQ 没有提到这种方式，不要说能不能坐，也不要估计所需时间。",
     "- 不要把没有把握的说法说成已经核实的学校规定。",
   ].join("\n");
 
@@ -83,6 +85,8 @@ function promptLines(modelLabel) {
     "- 사용자가 자신의 신원, 계정, 학번, 개인 기록을 물을 때만 그 개인정보를 볼 수 없다고 말한다. 도우미 자신에 대한 질문에는 이 말을 쓰지 않는다.",
     "- 날짜, 전화번호, 비용, URL, 호실, 사무실 규정을 지어내지 않는다. 공식 정보가 불확실하면 그렇다고 말하고, 학과 사무실이나 국제처에 확인하라고 안내한다.",
     "- 캠퍼스 셔틀이나 校车가 있다고 말하지 말고, 관련 정보도 만들지 않는다.",
+    "- 발췌에 나오지 않는 시설, 교통수단, 서비스가 \"있다\" 또는 \"없다\"고 판단하지 않는다. \"학교에 수영장이 없습니다\", \"학교 근처에 지하철이 없습니다\"처럼 말하지 말고, \"공식 FAQ에는 …에 대한 내용이 없습니다\"라고만 말한 뒤 학과 사무실이나 국제처에 확인하라고 안내한다.",
+    "- 교통 질문은 발췌에 적힌 교통수단(예: 버스 노선)만 옮긴다. 사용자가 발췌에 없는 수단(예: 지하철)을 물으면 공식 FAQ에 그 수단에 대한 내용이 없다고 말하고, 탈 수 있는지 없는지 단정하거나 소요 시간을 추정하지 않는다.",
     "- 불확실한 답을 확인된 학교 규정처럼 말하지 않는다.",
   ].join("\n");
 
@@ -106,6 +110,8 @@ function promptLines(modelLabel) {
     "- Only if the user asks about their own identity, account, or student ID, say you cannot see personal records. Do not say that when they ask about the assistant.",
     "- Do not fabricate school dates, phones, fees, URLs, rooms, or office rules. If unsure, say so and suggest the department or international office.",
     "- Do not claim campus shuttles exist or invent shuttle information.",
+    "- Do not decide that a facility, transport option or service that the excerpts do not mention \"exists\" or \"does not exist\". Never say \"the school has no swimming pool\" or \"there is no subway near the school\"; say only \"The official FAQ does not mention …\" and suggest the department office or international office.",
+    "- For transport questions, repeat only the transport options written in the excerpts (e.g. bus routes). If the user asks about an option the excerpts do not mention (e.g. the subway), say the official FAQ does not mention it; do not say whether it can be used and do not estimate travel time.",
     "- Do not present uncertain answers as verified school policy.",
   ].join("\n");
 
@@ -157,22 +163,22 @@ export function sanitizeFaqContext(raw) {
 
 /** @param {string} question @param {ReturnType<typeof sanitizeFaqContext>} context @param {"zh"|"ko"|"en"} lang */
 const NO_EXCERPT_NOTE = {
-  zh: "（系统提示：本次没有官方 FAQ 摘录。如果上面的问题涉及庆南大学的设施、规定、日期、电话、费用或办事流程，只回答“官方 FAQ 里没有这一条，请向院系办公室或国际处确认”，不要猜测；闲聊或与学校无关的问题照常简短回答。）",
-  ko: "(시스템 안내: 이번에는 공식 FAQ 발췌가 없습니다. 위 질문이 경남대학교의 시설, 규정, 날짜, 전화번호, 비용, 절차에 관한 것이라면 \"공식 FAQ에 해당 항목이 없으니 학과 사무실이나 국제처에 확인하세요\"라고만 답하고 추측하지 마세요. 잡담이나 학교와 무관한 질문은 평소처럼 짧게 답하세요.)",
-  en: "(System note: no official FAQ excerpt is attached. If the question above is about Kyungnam University facilities, rules, dates, phone numbers, fees or procedures, answer only: \"The official FAQ has no entry for this; please confirm with your department office or the international office.\" Do not guess. Small talk or unrelated questions: answer briefly as usual.)",
+  zh: "（系统提示：本次没有官方 FAQ 摘录。如果上面的问题涉及庆南大学的设施、规定、日期、电话、费用或办事流程，只回答“官方 FAQ 里没有这一条，请向院系办公室或国际处确认”，不要猜测，也不要说学校有或没有这个设施；闲聊或与学校无关的问题照常简短回答。）",
+  ko: "(시스템 안내: 이번에는 공식 FAQ 발췌가 없습니다. 위 질문이 경남대학교의 시설, 규정, 날짜, 전화번호, 비용, 절차에 관한 것이라면 \"공식 FAQ에 해당 항목이 없으니 학과 사무실이나 국제처에 확인하세요\"라고만 답하고 추측하지 말고, 그 시설이 있다거나 없다고도 말하지 마세요. 잡담이나 학교와 무관한 질문은 평소처럼 짧게 답하세요.)",
+  en: "(System note: no official FAQ excerpt is attached. If the question above is about Kyungnam University facilities, rules, dates, phone numbers, fees or procedures, answer only: \"The official FAQ has no entry for this; please confirm with your department office or the international office.\" Do not guess, and do not say whether the school has it. Small talk or unrelated questions: answer briefly as usual.)",
 };
 export function formatUserMessage(question, context, lang) {
   if (!context.length) return `${question}\n\n${NO_EXCERPT_NOTE[lang] || NO_EXCERPT_NOTE.zh}`;
   let header;
   if (lang === "ko") {
     header =
-      "아래는 참고용 공식 FAQ 발췌입니다. 여기에 없는 사실은 지어내지 말고, 불확실하면 학과 사무실·국제처에 확인하라고 안내하세요.\n\n";
+      "아래는 참고용 공식 FAQ 발췌입니다. 여기에 없는 사실은 지어내지 말고, 불확실하면 학과 사무실·국제처에 확인하라고 안내하세요. 발췌에 나오지 않는 시설이나 교통수단은 있다거나 없다고 말하지 말고, 공식 FAQ에 그 내용이 없다고만 말하세요.\n\n";
   } else if (lang === "en") {
     header =
-      "Reference excerpts from the official FAQ (do not invent facts not listed; suggest the department or international office if unsure):\n\n";
+      "Reference excerpts from the official FAQ (do not invent facts not listed; suggest the department or international office if unsure). Do not say that a facility or transport option the excerpts do not mention exists or does not exist; say only that the official FAQ does not mention it:\n\n";
   } else {
     header =
-      "以下是供参考的官方 FAQ 摘录。勿编造其中未出现的事实；不确定时请建议向院系办公室或国际处确认。\n\n";
+      "以下是供参考的官方 FAQ 摘录。勿编造其中未出现的事实；不确定时请建议向院系办公室或国际处确认。摘录没提到的设施或交通方式，不要说它有或没有，只说官方 FAQ 里没有提到。\n\n";
   }
   const blocks = context.map((c) => {
     const q = c.question || c.id;
@@ -266,6 +272,9 @@ const TRANSLATE_PROMPT = [
   "- Keep every number, date, amount, percentage, phone number, URL and e-mail address exactly as in the source.",
   "- For Korean office, building, system and form names, write the English name followed by the original in parentheses, e.g. Academic Affairs Team (학사관리팀).",
   "- Keep the sentence order and the list structure. Output only the translation, with no preface and no notes.",
+  "- The output must be English: do not leave any Chinese characters untranslated, and do not glue a Chinese word onto an English word (never \"information公示\").",
+  "- Glossary: 대학알리미 = University Information Disclosure website (대학알리미); 휴 플레이스 = the Korean name 휴 플레이스, kept as is; 학정시 = the Student Information System. Korean building and place names without a common English name stay in Korean, in parentheses after a short English description.",
+  "- Place names: 월영동 = Woryeong-dong; 마산합포구 = Masan Happo-gu; 창원시 = Changwon-si; 경남 = Gyeongsangnam-do.",
 ].join("\n");
 
 export function sanitizeTranslateText(raw) {
