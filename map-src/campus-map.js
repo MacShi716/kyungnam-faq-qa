@@ -212,7 +212,7 @@ const TEXT = {
 
 const CAT_ORDER = ["all", "international", "academic", "dining", "dorm", "other", "fav"];
 const MAP_CSS = `
-.map-modal{--map-panel:rgba(255,252,247,.9);--map-line:rgba(28,32,38,.16);position:fixed;inset:0;z-index:40;width:100%;height:100dvh;max-width:100vw;box-sizing:border-box;overflow:hidden;background:var(--bg);color:var(--ink);font:inherit;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.map-modal{--map-panel:rgba(255,252,247,.9);--map-line:rgba(28,32,38,.16);position:fixed;inset:0;z-index:40;width:100%;height:100vh;height:100dvh;max-width:100vw;box-sizing:border-box;overflow:hidden;background:var(--bg);color:var(--ink);font:inherit;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .map-modal[data-theme="dark"]{--map-panel:rgba(14,16,20,.82);--map-line:rgba(255,255,255,.14)}
 .map-stage{position:relative;width:100%;height:100%;overflow:hidden}
 .map-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -296,7 +296,7 @@ const MAP_CSS = `
 html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-more{display:contents}
 .map-more-actions{display:contents}
-.map-more-btn{display:inline-flex}
+.map-more-btn{display:inline-flex;align-items:center;justify-content:center}
 .map-tint{display:none;flex-direction:column;gap:2px;min-width:180px;padding:8px 10px;box-sizing:border-box;color:var(--ink);background:var(--map-panel);border:1px solid var(--map-line);border-radius:12px}
 .map-tint-label{font-size:.78rem;font-weight:650}
 .map-tint-slider{display:flex;align-items:center;min-height:44px}
@@ -375,7 +375,7 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-jump[hidden]{display:none !important}
 .map-modal.is-narrow.walk-active .map-jump{display:flex;bottom:calc(var(--walk-summary) + 32px + 18px + env(safe-area-inset-bottom))}
 .map-modal.is-locked .map-canvas{cursor:none}
-.map-account-btn{display:inline-flex}
+.map-account-btn{display:inline-flex;align-items:center;justify-content:center}
 .map-modal.is-narrow .map-account-btn,.map-modal.is-narrow.walk-active .map-toolbar > .map-btn.map-account-btn{display:none !important}
 .map-account-pop{display:none;position:absolute;z-index:28;top:52px;left:8px;width:240px;max-height:min(46vh,320px);overflow:auto;padding:10px;box-sizing:border-box;background:var(--map-panel);border:1px solid var(--map-line);border-radius:12px;color:var(--ink)}
 .map-account-pop.is-open{display:block}
@@ -404,6 +404,19 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-summary-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .map-summary-action{flex:0 0 auto;font-size:.75rem}
 .map-modal.is-narrow.walk-active.detail-open .map-info{padding:0 0 8px}
+/* One-row toolbar: never wrap; stop short of the open directory panel; the selected-place pill shrinks with an ellipsis;
+   when the inline actions do not fit (fitToolbar adds tb-compact) they move into the 更多 dropdown, as on narrow screens. */
+.map-toolbar{flex-wrap:nowrap}
+.map-modal:not(.is-narrow):not(.dir-collapsed) .map-toolbar{right:216px;max-width:none}
+.map-toolbar > .map-btn{flex:0 0 auto;white-space:nowrap}
+.map-toolbar > .map-intl-pill{flex:0 1 auto;min-width:64px;max-width:240px;overflow:hidden}
+.map-toolbar > .map-intl-pill > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-modal.is-narrow:not(.walk-active) .map-toolbar > .map-btn:not(.map-intl-pill){padding:0 10px}
+.map-modal.tb-compact:not(.is-narrow) .map-more:not(.is-open){display:none}
+.map-modal.tb-compact:not(.is-narrow) .map-more.is-open{display:flex;flex-direction:column;gap:4px;position:absolute;top:calc(100% + 4px);left:0;right:auto;z-index:30;width:min(240px,calc(100vw - 24px));max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow:auto;padding:8px;border-radius:12px;background:var(--map-panel);border:1px solid var(--map-line);box-sizing:border-box}
+.map-modal.tb-compact:not(.is-narrow) .map-more.is-open .map-tint{position:static;width:100%;min-width:0;border:0;background:transparent;padding:4px 2px 8px}
+.map-modal.tb-compact:not(.is-narrow) .map-more.is-open .map-more-actions{display:flex;flex-direction:column;gap:4px}
+.map-modal.tb-compact:not(.is-narrow) .map-more .map-more-actions .map-btn{width:100%;min-height:44px;order:0}
 `;
 
 let session = null;
@@ -805,6 +818,7 @@ function paintIntl(shell) {
     sub.textContent = placed ? "" : copy.noMesh;
     sub.hidden = placed;
   }
+  fitToolbar(shell);
 }
 
 function el(tag, className, text) {
@@ -1146,6 +1160,7 @@ function paintChrome(shell) {
     shell.intlPill = makeIntlButton("map-btn map-intl-pill");
     shell.toolbar.appendChild(shell.intlPill);
     shell.intlPill.addEventListener("click", () => openInternational());
+    requestAnimationFrame(() => fitToolbar(shell));
     shell.toolbar.addEventListener("click", (event) => {
       const node = event.target.closest("button");
       if (!node || !session || node.classList.contains("map-intl-pill")) return;
@@ -1159,6 +1174,7 @@ function paintChrome(shell) {
       if (action === "more") {
         const open = shell.morePanel.classList.toggle("is-open");
         shell.moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        fitToolbar(shell);
         return;
       }
       if (action === "tint") {
@@ -1179,6 +1195,7 @@ function paintChrome(shell) {
       if (shell.morePanel) {
         shell.morePanel.classList.remove("is-open");
         shell.moreBtn.setAttribute("aria-expanded", "false");
+        fitToolbar(shell);
       }
       if (action === "close") close();
       else if (action === "zoom-in") zoomBy(0.82);
@@ -2744,9 +2761,27 @@ function resize() {
   shell.camera.updateProjectionMatrix();
   const modalWidth = shell.root.clientWidth;
   if (modalWidth > 0) shell.root.classList.toggle("is-narrow", modalWidth < 800);
+  fitToolbar(shell);
   syncJumpButton(shell);
   syncAccountPlace(shell);
   poke();
+}
+
+/* Keep the wide-screen toolbar on one row: if its inline buttons overflow (e.g. a phone in landscape, with the
+   directory panel open), switch to the compact layout where secondary actions live in the 更多 dropdown. */
+function fitToolbar(shell) {
+  const tb = shell && shell.toolbar;
+  const root = shell && shell.root;
+  if (!tb || !root) return;
+  if (!shell.toolbarObserver && typeof ResizeObserver === "function") {
+    shell.toolbarObserver = new ResizeObserver(() => fitToolbar(shell));
+    shell.toolbarObserver.observe(tb);
+  }
+  root.classList.remove("tb-compact");
+  if (root.classList.contains("is-narrow") || !tb.clientWidth) return;
+  // An open 更多 panel always uses the dropdown, so its sliders never squeeze into the toolbar row.
+  if (shell.morePanel && shell.morePanel.classList.contains("is-open")) { root.classList.add("tb-compact"); return; }
+  if (tb.scrollWidth > tb.clientWidth + 1) root.classList.add("tb-compact");
 }
 
 function syncJumpButton(shell) {
@@ -3933,6 +3968,7 @@ export function close() {
   const shell = session;
   if (!shell) return;
   session = null;
+  if (shell.toolbarObserver) { shell.toolbarObserver.disconnect(); shell.toolbarObserver = null; }
   if (document.pointerLockElement === shell.canvas) document.exitPointerLock?.();
   if (document.fullscreenElement === shell.root) {
     document.exitFullscreen?.().catch(() => {});
@@ -3973,6 +4009,7 @@ export async function open(opts) {
     if (session.morePanel && session.morePanel.classList.contains("is-open")) {
       session.morePanel.classList.remove("is-open");
       if (session.moreBtn) session.moreBtn.setAttribute("aria-expanded", "false");
+      fitToolbar(session);
       return;
     }
     if (session.license && !session.license.hidden) {
