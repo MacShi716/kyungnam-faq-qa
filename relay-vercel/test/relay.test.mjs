@@ -524,3 +524,198 @@ test("identity answers are instructed in the first person in zh/ko/en", () => {
   assert.match(en, /I'm the Kyungnam University student Q&A assistant/);
   assert.match(en, /Never say "You are the … assistant"/);
 });
+
+// ---- round 2: streaming, translate mode, cache, primary cool-down ----
+import {
+  MAX_TRANSLATE_CHARS,
+  PRIMARY_COOLDOWN_MS,
+  sanitizeTranslateText,
+} from "../lib/relay.mjs";
+
+function sseResponse(deltas, { gapMs = 0, done = true, status = 200 } = {}) {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      for (const d of deltas) {
+        if (gapMs) await new Promise((r) => setTimeout(r, gapMs));
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: d } }] })}\n\n`));
+      }
+      if (done) controller.enqueue(enc.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+  return new Response(stream, { status, headers: { "content-type": "text/event-stream" } });
+}
+
+async function ndjson(res) {
+  const text = await res.text();
+  return text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+}
+
+const CTX = [{ id: "F08", question: "宿舍怎么申请", answer: "官方答案" }];
+
+test("stream:true returns NDJSON deltas followed by done", async () => {
+  const sent = [];
+  const handle = relay(async (_u, init) => {
+    sent.push(JSON.parse(init.body));
+    return sseResponse(["你", "好", "！"]);
+  });
+  const res = await handle(post({ question: QUESTION, stream: true }));
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /ndjson/);
+  assert.equal(res.headers.get("access-control-allow-origin"), PAGES_ORIGIN);
+  const lines = await ndjson(res);
+  assert.deepEqual(lines.map((l) => l.d).filter(Boolean), ["你", "好", "！"]);
+  assert.equal(lines.at(-1).done, true);
+  assert.equal(sent[0].stream, true);
+});
+
+test("stream falls back to the second model when the primary fails before any token", async () => {
+  const models = [];
+  const handle = relay(async (_u, init) => {
+    const b = JSON.parse(init.body);
+    models.push(b.model);
+    if (b.model === MODEL_PRIMARY) return new Response(JSON.stringify({ error: { code: "1305" } }), { status: 429 });
+    return sseResponse(["ok"]);
+  });
+  const lines = await ndjson(await handle(post({ question: QUESTION, stream: true })));
+  assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK]);
+  assert.equal(lines.at(-1).model, MODEL_FALLBACK);
+});
+
+test("a primary that sends no token within the first-byte budget is abandoned quickly", async () => {
+  const models = [];
+  const handle = createRelay({
+    env: { ZHIPU_API_KEY: KEY },
+    timeoutMs: 40,
+    fetchImpl: (_u, init) => {
+      const b = JSON.parse(init.body);
+      models.push(b.model);
+      if (b.model === MODEL_PRIMARY) {
+        return new Promise((_ok, reject) => init.signal.addEventListener("abort", () => {
+          const e = new Error("aborted"); e.name = "AbortError"; reject(e);
+        }));
+      }
+      return Promise.resolve(sseResponse(["fast"]));
+    },
+  });
+  const t0 = Date.now();
+  const lines = await ndjson(await handle(post({ question: QUESTION, stream: true })));
+  assert.equal(Date.now() - t0 < 1000, true);
+  assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK]);
+  assert.equal(lines.some((l) => l.d === "fast"), true);
+});
+
+test("a stream that dies after tokens reports a partial error and does not retry", async () => {
+  const models = [];
+  const enc = new TextEncoder();
+  const handle = relay(async (_u, init) => {
+    models.push(JSON.parse(init.body).model);
+    const stream = new ReadableStream({
+      async start(c) {
+        c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "半" } }] })}\n\n`));
+        await new Promise((r) => setTimeout(r, 20));
+        c.error(new Error("socket closed"));
+      },
+    });
+    return new Response(stream, { status: 200 });
+  });
+  const lines = await ndjson(await handle(post({ question: QUESTION, stream: true })));
+  assert.equal(models.length, 1);
+  assert.equal(lines.at(-1).error, "upstream_failed");
+  assert.equal(lines.at(-1).partial, true);
+});
+
+test("all models failing yields an error line, never an empty body", async () => {
+  const handle = relay(async () => new Response("x", { status: 503 }));
+  const lines = await ndjson(await handle(post({ question: QUESTION, stream: true })));
+  assert.deepEqual(lines, [{ error: "upstream_failed" }]);
+});
+
+test("FAQ-grounded answers are cached; repeated calls skip upstream (stream and plain)", async () => {
+  let calls = 0;
+  const handle = relay(async () => { calls += 1; return sseResponse(["缓存", "答案"]); });
+  await ndjson(await handle(post({ question: "宿舍", context: CTX, stream: true })));
+  assert.equal(calls, 1);
+  const again = await ndjson(await handle(post({ question: "宿舍", context: CTX, stream: true })));
+  assert.equal(calls, 1);
+  assert.equal(again[0].d, "缓存答案");
+  assert.equal(again.at(-1).cached, true);
+  const plain = await (await handle(post({ question: "宿舍", context: CTX }))).json();
+  assert.equal(plain.answer, "缓存答案");
+  assert.equal(calls, 1);
+});
+
+test("free chat without FAQ context and multi-turn requests are never cached", async () => {
+  let calls = 0;
+  const handle = relay(async () => { calls += 1; return sseResponse(["x"]); });
+  await handle(post({ question: "现在几点", stream: true })).then(ndjson);
+  await handle(post({ question: "现在几点", stream: true })).then(ndjson);
+  assert.equal(calls, 2);
+  const hist = [{ role: "user", content: "a" }, { role: "assistant", content: "b" }];
+  await handle(post({ question: "宿舍", context: CTX, history: hist, stream: true })).then(ndjson);
+  await handle(post({ question: "宿舍", context: CTX, history: hist, stream: true })).then(ndjson);
+  assert.equal(calls, 4);
+});
+
+test("after a primary failure the primary is skipped until the cool-down ends", async () => {
+  let clock = 1_000_000;
+  const models = [];
+  const handle = createRelay({
+    env: { ZHIPU_API_KEY: KEY },
+    now: () => clock,
+    rateLimit: { max: 1000, windowMs: 60000 },
+    fetchImpl: async (_u, init) => {
+      const b = JSON.parse(init.body);
+      models.push(b.model);
+      if (b.model === MODEL_PRIMARY) return new Response("{}", { status: 429 });
+      return sseResponse(["ok"]);
+    },
+  });
+  await ndjson(await handle(post({ question: "a", stream: true })));
+  await ndjson(await handle(post({ question: "b", stream: true })));
+  assert.deepEqual(models, [MODEL_PRIMARY, MODEL_FALLBACK, MODEL_FALLBACK]);
+  clock += PRIMARY_COOLDOWN_MS + 1;
+  await ndjson(await handle(post({ question: "c", stream: true })));
+  assert.deepEqual(models.slice(3), [MODEL_PRIMARY, MODEL_FALLBACK]);
+});
+
+test("translate mode uses the translator prompt, English only context-free, and is cached", async () => {
+  let calls = 0;
+  const sent = [];
+  const handle = relay(async (_u, init) => {
+    calls += 1;
+    sent.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Apply by 15 March." } }] }), { status: 200 });
+  });
+  const body = { mode: "translate", lang: "en", text: "请在3月15日前申请。" };
+  const res = await handle(post(body));
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).answer, "Apply by 15 March.");
+  assert.match(sent[0].messages[0].content, /faithful translator/);
+  assert.equal(sent[0].messages.at(-1).content, "请在3月15日前申请。");
+  assert.equal(sent[0].temperature <= 0.2, true);
+  await handle(post(body));
+  assert.equal(calls, 1);
+});
+
+test("translate mode rejects empty or oversized text without calling upstream", async () => {
+  let calls = 0;
+  const handle = relay(async () => { calls += 1; return sseResponse(["x"]); });
+  for (const text of ["", "   ", "x".repeat(MAX_TRANSLATE_CHARS + 1), 42, null]) {
+    const res = await handle(post({ mode: "translate", lang: "en", text }));
+    assert.equal(res.status, 400);
+  }
+  assert.equal(calls, 0);
+  assert.equal(sanitizeTranslateText("a  b\r\n c"), "a b\n c");
+});
+
+test("prompts forbid guessing school facts when no excerpt is attached and ask for short answers", () => {
+  const fixed = Date.parse("2026-12-06T06:30:00.000Z");
+  assert.match(systemPrompt("zh", fixed), /没有附带摘录时/);
+  assert.match(systemPrompt("ko", fixed), /발췌가 없을 때/);
+  assert.match(systemPrompt("en", fixed), /With no excerpts/);
+  assert.match(systemPrompt("zh", fixed), /超出本站范围/);
+  assert.match(systemPrompt("ko", fixed), /사이트의 범위를 벗어난다/);
+  assert.match(systemPrompt("en", fixed), /outside this site's scope/);
+});

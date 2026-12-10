@@ -334,6 +334,7 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-modal.is-narrow.walk-active .map-toolbar > .map-intl-pill{display:none}
 .map-modal.is-narrow.walk-active .map-more{display:none;position:absolute;top:48px;right:6px;z-index:25;min-width:168px;padding:6px;border-radius:12px;background:var(--map-panel);border:1px solid var(--map-line);box-sizing:border-box}
 .map-modal.is-narrow.walk-active .map-more.is-open{display:flex;flex-direction:column;gap:4px;max-height:min(220px,34vh);overflow:auto;width:min(240px,calc(100% - 16px))}
+.map-modal.is-narrow:not(.walk-active) .map-more:not(.is-open){display:none}
 .map-modal.is-narrow:not(.walk-active) .map-more.is-open{display:flex;flex-direction:column;gap:4px;position:absolute;top:calc(100% + 4px);right:0;left:auto;z-index:30;width:min(240px,calc(100% - 12px));max-height:min(220px,36vh);overflow:auto;padding:8px;border-radius:12px;background:var(--map-panel);border:1px solid var(--map-line);box-sizing:border-box}
 .map-modal.is-narrow .map-more.is-open .map-tint{position:static;width:100%;min-width:0;border:0;background:transparent;padding:4px 2px 8px}
 .map-modal.is-narrow.walk-active .map-more-actions,.map-modal.is-narrow:not(.walk-active) .map-more.is-open .map-more-actions{display:flex;flex-direction:column;gap:4px}
@@ -1881,7 +1882,7 @@ function paintBuildings() {
 
 function labelText(record, lang) {
   if (!record.entries.length) {
-    if (record.kind === "neutral" && !record.schematic && typeof record.osmId === "number") return TEXT[lang].unnamedBuilding;
+    // OSM has no name for these outlines and the official map does not list them: no label rather than a placeholder.
     return "";
   }
   if (record.kind === "neutral") return "";
