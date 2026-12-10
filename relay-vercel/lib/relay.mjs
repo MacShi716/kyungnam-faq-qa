@@ -15,6 +15,16 @@ export const MAX_HISTORY_MESSAGES = 8;
 export const MAX_HISTORY_CHARS = 500;
 export const MAX_OUTPUT_TOKENS = 512;
 export const MAX_ANSWER_CHARS = 4000;
+export const MAX_TRANSLATE_CHARS = 1800;
+export const MAX_TRANSLATE_OUTPUT_TOKENS = 1400;
+/** Streaming budgets: time to the first token, then the longest silence between tokens. */
+export const STREAM_FIRST_MS_PRIMARY = 4000;
+export const STREAM_FIRST_MS_FALLBACK = 7000;
+export const STREAM_IDLE_MS = 6000;
+/** After the primary model fails, skip it for this long so users do not pay its latency again. */
+export const PRIMARY_COOLDOWN_MS = 120_000;
+export const CACHE_TTL_MS = 30 * 60_000;
+export const CACHE_MAX = 300;
 export const TEMPERATURE = 0.25;
 export const PAGES_ORIGIN = "https://macshi716.github.io";
 export const MAX_CONTEXT_ITEMS = 5;
@@ -41,6 +51,9 @@ function promptLines(modelLabel) {
     "官方 FAQ 上下文：",
     "- 若用户消息附带「官方 FAQ 摘录」，只根据其中已出现的信息回答；摘录里没有的电话、日期、费用、网址不要编造。",
     "- 摘录与问题无关或不足以回答时，明确说明官方 FAQ 里没有对应条目，并建议向院系办公室或国际处确认。",
+    "- 没有附带摘录时：问候、闲聊、问助手自己可以正常回答；凡是涉及庆南大学的具体设施、规定、日期、电话、费用、办事流程，一律说明官方 FAQ 里没有这一条，不要猜测。",
+    "- 回答要短：先给结论，再用最多 3 个要点补充，一般不超过 150 个汉字。",
+    "- 与庆南大学和在韩校园生活无关的问题（投资理财、股票、医疗诊断、法律意见、政治等）：只用一句话说明超出本站范围，并说明你能帮忙的范围；不要给出建议或相关内容。",
     "",
     "边界：",
     "- 庆南大学在韩国庆尚南道昌原市（경상남도 창원시），不在光州，也不在釜山。",
@@ -61,6 +74,9 @@ function promptLines(modelLabel) {
     "공식 FAQ 맥락:",
     "- 사용자 메시지에 «공식 FAQ 발췌»가 있으면 그 안에 있는 정보만 근거로 답한다. 발췌에 없는 전화·날짜·비용·URL은 만들지 않는다.",
     "- 발췌가 질문과 맞지 않거나 부족하면 공식 FAQ에 해당 항목이 없다고 말하고, 학과 사무실이나 국제처에 확인하라고 안내한다.",
+    "- 발췌가 없을 때: 인사, 잡담, 도우미 자신에 대한 질문은 평소처럼 답한다. 경남대학교의 구체적인 시설, 규정, 날짜, 전화번호, 비용, 절차는 공식 FAQ에 해당 항목이 없다고 말하고 추측하지 않는다.",
+    "- 답은 짧게: 결론을 먼저 말하고, 필요하면 요점을 최대 3개까지만 덧붙인다.",
+    "- 경남대학교와 한국 캠퍼스 생활과 무관한 질문(투자·주식, 의료 진단, 법률 자문, 정치 등)은 이 사이트의 범위를 벗어난다고 한 문장으로만 알리고 도울 수 있는 범위를 말한다. 조언이나 관련 내용은 주지 않는다.",
     "",
     "경계:",
     "- 경남대학교는 대한민국 경상남도 창원시에 있다. 광주도 아니고 부산도 아니다.",
@@ -81,6 +97,9 @@ function promptLines(modelLabel) {
     "Official FAQ context:",
     "- When the user message includes FAQ excerpts, ground answers only in that text. Do not invent phone numbers, dates, fees, or URLs not present there.",
     "- If excerpts are irrelevant or insufficient, say clearly that the official FAQ does not cover it and suggest contacting the department or international office.",
+    "- With no excerpts: greetings, small talk and questions about the assistant are fine. For any concrete Kyungnam fact (facilities, rules, dates, phones, fees, procedures) say the official FAQ has no entry for it and do not guess.",
+    "- Keep answers short: the conclusion first, then at most 3 bullet points; usually under 100 words.",
+    "- For questions unrelated to Kyungnam University and campus life in Korea (investing, stocks, medical diagnosis, legal advice, politics), reply in one sentence that it is outside this site's scope and say what you can help with. Give no advice or related content.",
     "",
     "Boundaries:",
     "- Kyungnam University is in Changwon, Gyeongsangnam-do, South Korea—not Gwangju or Busan.",
@@ -235,6 +254,97 @@ export function modelSupportsThinkingToggle(model) {
   return typeof model === "string" && /^glm-4\.[5-7]/i.test(model);
 }
 
+const TRANSLATE_PROMPT = [
+  "You are a faithful translator for Kyungnam University student notices (the source is Chinese or Korean). Translate the text into English.",
+  "Rules:",
+  "- Translate only what is written. Do not add, omit, summarize, explain, correct or soften anything.",
+  "- Keep every number, date, amount, percentage, phone number, URL and e-mail address exactly as in the source.",
+  "- For Korean office, building, system and form names, write the English name followed by the original in parentheses, e.g. Academic Affairs Team (학사관리팀).",
+  "- Keep the sentence order and the list structure. Output only the translation, with no preface and no notes.",
+].join("\n");
+
+export function sanitizeTranslateText(raw) {
+  if (typeof raw !== "string") return "";
+  const text = raw.replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
+  return text.length > MAX_TRANSLATE_CHARS ? "" : text;
+}
+
+function failure(code, status) {
+  const err = new Error(code);
+  err.code = code;
+  err.status = status;
+  return err;
+}
+
+function upstreamBody(model, messages, opts) {
+  return JSON.stringify({
+    model,
+    ...(modelSupportsThinkingToggle(model) ? { thinking: { type: "disabled" } } : {}),
+    messages,
+    temperature: opts.temperature,
+    max_tokens: opts.maxTokens,
+    stream: !!opts.stream,
+  });
+}
+
+/** Yield text deltas from one streaming upstream call. Throws failure("upstream_timeout"|"upstream_failed"). */
+async function* streamModel(fetchImpl, apiKey, model, messages, opts, budget) {
+  const controller = new AbortController();
+  let timer = setTimeout(() => controller.abort(), budget.firstMs);
+  let reader = null;
+  try {
+    let upstream;
+    try {
+      upstream = await fetchImpl(UPSTREAM_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+        body: upstreamBody(model, messages, { ...opts, stream: true }),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      throw failure(err && err.name === "AbortError" ? "upstream_timeout" : "upstream_failed");
+    }
+    if (!upstream || !upstream.ok || !upstream.body) {
+      let code = "";
+      try { code = String((await upstream.clone().json())?.error?.code || ""); } catch {}
+      console.log(JSON.stringify({ relay: "upstream_not_ok", model, status: upstream ? upstream.status : 0, code: code.slice(0, 12) }));
+      throw failure("upstream_failed");
+    }
+    reader = upstream.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      let chunk;
+      try {
+        chunk = await reader.read();
+      } catch (err) {
+        throw failure(err && err.name === "AbortError" ? "upstream_timeout" : "upstream_failed");
+      }
+      if (chunk.done) break;
+      buf += decoder.decode(chunk.value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") return;
+        let payload;
+        try { payload = JSON.parse(data); } catch { continue; }
+        const delta = payload && payload.choices && payload.choices[0] && payload.choices[0].delta && payload.choices[0].delta.content;
+        if (typeof delta === "string" && delta) {
+          clearTimeout(timer);
+          timer = setTimeout(() => controller.abort(), budget.idleMs);
+          yield delta;
+        }
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    if (reader) { try { await reader.cancel(); } catch {} }
+  }
+}
+
 export function createRelay(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const env = options.env || process.env;
@@ -242,6 +352,51 @@ export function createRelay(options = {}) {
   const now = options.now || Date.now;
   const limit = options.rateLimit || { max: 30, windowMs: 60_000 };
   const buckets = new Map();
+  const cache = new Map();
+  let primaryDownUntil = 0;
+
+  function cacheGet(key) {
+    const hit = cache.get(key);
+    if (!hit) return null;
+    if (now() - hit.at > CACHE_TTL_MS) { cache.delete(key); return null; }
+    return hit.value;
+  }
+  function cacheSet(key, value) {
+    cache.set(key, { at: now(), value });
+    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  }
+  function modelsFor(primaryModel) {
+    if (primaryModel === MODEL_FALLBACK) return [primaryModel];
+    if (primaryDownUntil > now()) return [MODEL_FALLBACK];
+    return [primaryModel, MODEL_FALLBACK];
+  }
+  function noteFailure(model, primaryModel) {
+    if (model === primaryModel && primaryModel !== MODEL_FALLBACK) primaryDownUntil = now() + PRIMARY_COOLDOWN_MS;
+  }
+
+  function ndjsonResponse(origin, run) {
+    const enc = new TextEncoder();
+    const body = new ReadableStream({
+      async start(controller) {
+        const send = (obj) => controller.enqueue(enc.encode(JSON.stringify(obj) + "\n"));
+        try {
+          await run(send);
+        } catch (err) {
+          send({ error: (err && err.code) || "upstream_failed" });
+        }
+        controller.close();
+      },
+    });
+    return new Response(body, {
+      status: 200,
+      headers: {
+        "content-type": "application/x-ndjson; charset=utf-8",
+        "cache-control": "no-store",
+        "x-accel-buffering": "no",
+        ...corsHeaders(origin),
+      },
+    });
+  }
 
   return async function handle(request) {
     const origin = request.headers.get("origin");
@@ -290,26 +445,90 @@ export function createRelay(options = {}) {
       return json(400, { error: "invalid_json" }, origin);
     }
 
-    const question = typeof data.question === "string" ? data.question.trim() : "";
-    if (!question || question.length > MAX_QUESTION_CHARS) {
-      return json(400, { error: "invalid_question" }, origin);
-    }
+    const translate = data.mode === "translate";
     let lang = data.lang;
     if (lang == null || lang === "") lang = "zh";
     if (lang !== "zh" && lang !== "ko" && lang !== "en") {
       return json(400, { error: "invalid_lang" }, origin);
     }
-    const history = sanitizeHistory(data.history);
-    const context = sanitizeFaqContext(data.context);
+
+    let question = "";
+    let sourceText = "";
+    if (translate) {
+      sourceText = sanitizeTranslateText(data.text);
+      if (!sourceText) return json(400, { error: "invalid_text" }, origin);
+    } else {
+      question = typeof data.question === "string" ? data.question.trim() : "";
+      if (!question || question.length > MAX_QUESTION_CHARS) {
+        return json(400, { error: "invalid_question" }, origin);
+      }
+    }
+    const history = translate ? [] : sanitizeHistory(data.history);
+    const context = translate ? [] : sanitizeFaqContext(data.context);
+    const wantStream = data.stream === true;
 
     const apiKey = env.ZHIPU_API_KEY;
     if (typeof apiKey !== "string" || !apiKey.trim()) {
       return json(503, { error: "not_configured" }, origin);
     }
+    const key = apiKey.trim();
 
     const primaryModel = resolvePrimaryModel(env);
-    const models = primaryModel === MODEL_FALLBACK ? [primaryModel] : [primaryModel, MODEL_FALLBACK];
-    const userContent = formatUserMessage(question, context, lang);
+    const userContent = translate ? sourceText : formatUserMessage(question, context, lang);
+    // Only FAQ-grounded answers and translations are cached; free chat may depend on the clock.
+    const seoulDay = new Date(now() + 9 * 3600_000).toISOString().slice(0, 10);
+    const cacheKey = history.length || (!translate && !context.length)
+      ? ""
+      : JSON.stringify([translate ? "t" : "q", lang, seoulDay, translate ? sourceText : question, context.map((c) => c.id + ":" + c.answer.length)]);
+    const cached = cacheKey ? cacheGet(cacheKey) : null;
+    if (cached) {
+      if (wantStream) return ndjsonResponse(origin, async (send) => { send({ d: cached.answer }); send({ done: true, model: cached.model, cached: true }); });
+      return json(200, { answer: cached.answer, model: cached.model, cached: true }, origin);
+    }
+
+    const callOpts = translate
+      ? { temperature: 0.1, maxTokens: MAX_TRANSLATE_OUTPUT_TOKENS }
+      : { temperature: TEMPERATURE, maxTokens: MAX_OUTPUT_TOKENS };
+    const answerCap = translate ? MAX_ANSWER_CHARS + 2000 : MAX_ANSWER_CHARS;
+    const messagesFor = (model) => [
+      { role: "system", content: translate ? TRANSLATE_PROMPT : systemPrompt(lang, now(), model) },
+      ...history,
+      { role: "user", content: userContent },
+    ];
+    const models = modelsFor(primaryModel);
+
+    if (wantStream) {
+      return ndjsonResponse(origin, async (send) => {
+        let lastCode = "upstream_failed";
+        for (let mi = 0; mi < models.length; mi++) {
+          const model = models[mi];
+          const budget = {
+            firstMs: options.timeoutMs != null ? timeoutMs : mi === 0 && models.length > 1 ? STREAM_FIRST_MS_PRIMARY : STREAM_FIRST_MS_FALLBACK,
+            idleMs: options.timeoutMs != null ? timeoutMs : STREAM_IDLE_MS,
+          };
+          let answer = "";
+          try {
+            for await (const delta of streamModel(fetchImpl, key, model, messagesFor(model), callOpts, budget)) {
+              if (answer.length >= answerCap) break;
+              const piece = answer.length + delta.length > answerCap ? delta.slice(0, answerCap - answer.length) : delta;
+              answer += piece;
+              send({ d: piece });
+            }
+          } catch (err) {
+            lastCode = (err && err.code) || "upstream_failed";
+            console.log(JSON.stringify({ relay: lastCode, model, streamed: answer.length }));
+            noteFailure(model, primaryModel);
+            if (answer) { send({ error: lastCode, partial: true }); return; }
+            continue;
+          }
+          if (!answer.trim()) { lastCode = "empty_answer"; noteFailure(model, primaryModel); continue; }
+          if (cacheKey) cacheSet(cacheKey, { answer: answer.trim(), model });
+          send({ done: true, model });
+          return;
+        }
+        send({ error: lastCode });
+      });
+    }
 
     let lastFailure = null;
     for (let mi = 0; mi < models.length; mi++) {
@@ -327,24 +546,14 @@ export function createRelay(options = {}) {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            authorization: `Bearer ${apiKey.trim()}`,
+            authorization: `Bearer ${key}`,
           },
-          body: JSON.stringify({
-            model,
-            ...(modelSupportsThinkingToggle(model) ? { thinking: { type: "disabled" } } : {}),
-            messages: [
-              { role: "system", content: systemPrompt(lang, now(), model) },
-              ...history,
-              { role: "user", content: userContent },
-            ],
-            temperature: TEMPERATURE,
-            max_tokens: MAX_OUTPUT_TOKENS,
-            stream: false,
-          }),
+          body: upstreamBody(model, messagesFor(model), { ...callOpts, stream: false }),
           signal: controller.signal,
         });
       } catch (err) {
         clearTimeout(timer);
+        noteFailure(model, primaryModel);
         if (err && err.name === "AbortError") {
           lastFailure = "upstream_timeout";
           console.log(JSON.stringify({ relay: "upstream_timeout", model }));
@@ -360,6 +569,7 @@ export function createRelay(options = {}) {
 
       if (!upstream || !upstream.ok) {
         lastFailure = "upstream_failed";
+        noteFailure(model, primaryModel);
         let code = "";
         try { code = String((await upstream.clone().json())?.error?.code || ""); } catch {}
         console.log(JSON.stringify({ relay: "upstream_not_ok", model, status: upstream ? upstream.status : 0, code: code.slice(0, 12) }));
@@ -371,21 +581,25 @@ export function createRelay(options = {}) {
         payload = await upstream.json();
       } catch {
         lastFailure = "upstream_failed";
+        noteFailure(model, primaryModel);
         if (mi < models.length - 1) continue;
         return json(502, { error: "upstream_failed" }, origin);
       }
       let answer = answerText(payload);
-      if (!answer || answer.includes(apiKey.trim())) {
+      if (!answer || answer.includes(key)) {
         lastFailure = "empty_answer";
+        noteFailure(model, primaryModel);
         if (mi < models.length - 1) continue;
         return json(502, { error: "empty_answer" }, origin);
       }
-      if (answer.length > MAX_ANSWER_CHARS) answer = answer.slice(0, MAX_ANSWER_CHARS).trim();
+      if (answer.length > answerCap) answer = answer.slice(0, answerCap).trim();
       if (!answer) {
         lastFailure = "empty_answer";
+        noteFailure(model, primaryModel);
         if (mi < models.length - 1) continue;
         return json(502, { error: "empty_answer" }, origin);
       }
+      if (cacheKey) cacheSet(cacheKey, { answer, model });
       return json(200, { answer, model }, origin);
     }
     return json(502, { error: lastFailure || "upstream_failed" }, origin);

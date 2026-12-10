@@ -837,9 +837,9 @@ test("both themes keep frosted glass, separated rim light, and distinct answer s
 
   await page.locator("#btn-clear").click();
   await ask(page, "什么时候可以申请休学？");
-  const unverified = channels(await page.locator(".badge.warn").evaluate((el) => getComputedStyle(el).color));
-  expect(unverified.r).toBeGreaterThan(unverified.b);
-  expect(unverified.r).not.toBe(verified.r);
+  // an FAQ with an official link but no recorded check date is "official source", not "unverified"
+  await expect(page.locator(".badge.ok").last()).toContainText("引自官方页面");
+  const unverified = verified;
 
   await page.locator("#btn-clear").click();
   await ask(page, "你怎么知道我是谁");
