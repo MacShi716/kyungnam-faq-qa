@@ -32,7 +32,7 @@ test("only clearly relevant sources are kept (real scores from live FAQ ranking)
 
 test("index.html inlines the same source-filter code and uses it", () => {
   assert.ok(html.includes(lib.replace(/export /g, "")), "index.html copy of lib/ai-sources.mjs is out of sync");
-  assert.match(html, /if \(isSmallTalk\(item\.question\)\) return;\n\s*const shown = relevantSources\(ctx, SOURCE_MIN\);/);
+  assert.match(html, /if \(isSmallTalk\(item\.question\)\) return;\n\s*const shown = isUncoveredExistence\(item\.question\) \? \[\] : relevantSources\(ctx, SOURCE_MIN\);/);
   assert.equal(html.includes("ctx.filter((c) => (c.score == null ? 0 : c.score) >= SEARCH_SHOW_MIN)"), false);
 });
 

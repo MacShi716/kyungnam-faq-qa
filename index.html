@@ -1860,6 +1860,92 @@ function isOutOfScope(text) {
   if (OUT_OF_SCOPE.test(q)) return true;
   return OUT_OF_SCOPE_GENERAL.test(q) && !SCOPE_CAMPUS_HINT.test(q);
 }
+/* "Does the school have X?" questions whose X appears nowhere in the FAQ data: the AI preview and the source list would only
+   show an unrelated FAQ (e.g. the clinic for "学校有游泳池吗"), so they are hidden for these questions. */
+const FAQ_CORPUS_NORM = normalize(FAQ_DATA.map((f) => [f.question_ko, f.question_zh, ...(f.tags || []), ...(f.terms_ko || []), ...(f.terms_zh || []), f.answer, f.answer_zh].join(" ")).join(" \u0001 "));
+const EXIST_ZH = /^(?:请问|我想知道|想问一下)?\s*(?:学校|校内|学校里|校园里|庆南大学|경남대학교|경남대|학교|교내)?\s*(?:里|内|里面|附近|周边|旁边)?\s*(?:有没有|有|是否有|有无)\s*(.{1,10}?)\s*(?:吗|么|嘛|呢)?\s*[?？。!！]*$/;
+const EXIST_KO = /^(?:학교|교내|경남대|경남대학교)?\s*(?:에|안에|내에|근처에)?\s*([가-힣]{2,10}?)(?:이|가|은|는)?\s*(?:있어요|있나요|있습니까|있어)\s*[?？.]*$/;
+const EXIST_EN = /^(?:is there|are there)\s+(?:an?\s+|any\s+)?(.{2,30}?)\s+(?:at|in|on|near)\s+(?:the\s+)?(?:school|university|campus|kyungnam(?:\s+university)?)[?？.]*$|^does\s+(?:the\s+)?(?:school|university|campus|kyungnam(?:\s+university)?)\s+have\s+(?:an?\s+|any\s+)?(.{2,30}?)[?？.]*$/i;
+function existenceTarget(text) {
+  const t = String(text || "").trim();
+  let m = t.match(EXIST_ZH) || t.match(EXIST_KO);
+  if (!m) {
+    const e = t.match(EXIST_EN);
+    if (e) m = [e[0], e[1] || e[2]];
+  }
+  if (!m) return "";
+  const x = normalize(m[1]).replace(/\s+/g, "");
+  if (x.length < 2 || /^(什么|啥|哪些|뭐|무엇|어떤)/.test(x)) return "";
+  return x;
+}
+function isUncoveredExistence(text) {
+  const x = existenceTarget(text);
+  if (!x) return false;
+  const k = /[\u4e00-\u9fff\uac00-\ud7a3]/.test(x) ? 2 : 4;
+  for (let i = 0; i + k <= x.length; i++) if (FAQ_CORPUS_NORM.includes(x.slice(i, i + k))) return false;
+  return true;
+}
+const ABSENCE_CLAIM = {
+  zh: /^[^。！？!?\n]{0,40}?(?:(?<!没)没有(?!提到|提及|收录|说明|写|相关|这一|这条|找到|关于|对应)|不存在|未设有|未设|不具备)[^。！？!?\n]*[。！？!?]?/,
+  ko: /^[^.!?\n]{0,40}?(?:없습니다|없어요|없음|아닙니다|아니에요)[^.!?\n]*[.!?]?/,
+  en: /^[^.!?\n]{0,60}?\b(?:does not have|doesn't have|do not have|don't have|there is no|there are no|has no|have no|is not available|no subway)\b[^.!?\n]*[.!?]?/i,
+};
+const NOT_MENTIONED = /(没有提到|没有提及|未提到|未提及|提到|提及|언급|나와 있지|not mention|no entry|does not (?:mention|cover)|doesn't (?:mention|cover))/i;
+const KO_NOT_IN_FAQ = /(FAQ|faq)[^.!?\n]{0,30}(없|않)/;
+const NO_ENTRY_SENTENCE = {
+  zh: (x) => `官方 FAQ 里没有提到${x}，请向院系办公室或国际处确认。`,
+  ko: (x) => `공식 FAQ에는 ${x}에 대한 내용이 없습니다. 학과 사무실이나 국제처에 확인하세요.`,
+  en: (x) => `The official FAQ does not mention ${x}; please confirm with your department office or the international office.`,
+};
+const TRANSPORT_ASKED = /(地铁|地鐵|지하철|subway|metro|轻轨|高铁|火车|택시|taxi|ktx)/i;
+const TRAVEL_TIME_CLAUSE = {
+  zh: /[，,]\s*(?:一般来说[，,]\s*)?(?:大约|大概|约|预计)?\s*(?:需要|要|需)?\s*\d+\s*(?:分钟|小时)(?:\s*(?:到|至|~|-)\s*\d+\s*(?:分钟|小时))?(?:左右|不等)?/g,
+  ko: /[,，]?\s*(?:약\s*)?\d+\s*(?:분|시간)(?:\s*(?:에서|~|-)\s*\d+\s*(?:분|시간))?\s*(?:정도|쯤)?\s*(?:걸립니다|걸려요|소요됩니다|소요돼요)/g,
+  en: /[,，]?\s*(?:which\s+)?(?:usually\s+|generally\s+)?(?:takes?\s+)?(?:about|around|approximately)\s+\d+\s*(?:minutes?|hours?|mins?)(?:\s*(?:to|-)\s*\d+\s*(?:minutes?|hours?|mins?))?/gi,
+};
+const ASKED_MODE_DENIAL = {
+  subway: {
+    q: /(地铁|地鐵|지하철|\bsubway\b|\bmetro\b)/i,
+    a: {
+      zh: /[^。！？!?\n]*(?:地铁|地鐵)[^。！？!?\n]*(?:不是|不能|无法|没法|不可以|没有)[^。！？!?\n]*[。！？!?]?|[^。！？!?\n]*(?:不是|不能|无法|没法|没有)[^。！？!?\n]*(?:地铁|地鐵)[^。！？!?\n]*[。！？!?]?/,
+      ko: /[^.!?\n]*지하철[^.!?\n]*(?:아닙니다|아니에요|없어요|없습니다|탈 수 없)[^.!?\n]*[.!?]?/,
+      en: /[^.!?\n]*\b(?:subway|metro)\b[^.!?\n]*\b(?:cannot|can't|is not|isn't|no)\b[^.!?\n]*[.!?]?|[^.!?\n]*\b(?:cannot|can't|there is no|no)\b[^.!?\n]*\b(?:subway|metro)\b[^.!?\n]*[.!?]?/i,
+    },
+  },
+};
+const MODE_NOT_MENTIONED = {
+  zh: "官方 FAQ 里没有提到地铁，请向院系办公室或国际处确认。",
+  ko: "공식 FAQ에는 지하철에 대한 내용이 없습니다. 학과 사무실이나 국제처에 확인하세요.",
+  en: "The official FAQ does not mention the subway; please confirm with your department office or the international office.",
+};
+/** Remove claims the FAQ data does not support: "the school has no X" for an X no FAQ mentions, and invented travel times. */
+function groundAiAnswer(question, answer, lang) {
+  let out = String(answer || "");
+  const L = NO_ENTRY_SENTENCE[lang] ? lang : "zh";
+  if (isUncoveredExistence(question)) {
+    const m = out.match(ABSENCE_CLAIM[L]);
+    if (m && !NOT_MENTIONED.test(m[0]) && !KO_NOT_IN_FAQ.test(m[0])) {
+      const target = String(question || "").match(EXIST_ZH) || String(question || "").match(EXIST_KO);
+      const x = target ? target[1].trim() : "";
+      const rest = out.slice(m[0].length).trim();
+      const sentence = NO_ENTRY_SENTENCE[L](x);
+      const restSaysNotInFaq = NOT_MENTIONED.test(rest) || KO_NOT_IN_FAQ.test(rest);
+      out = rest && restSaysNotInFaq ? rest : `${sentence}${rest ? " " + rest : ""}`;
+    }
+  }
+  if (TRANSPORT_ASKED.test(String(question || ""))) {
+    out = out.replace(TRAVEL_TIME_CLAUSE[L], "").replace(/[ \t]{2,}/g, " ").trim();
+    const denial = ASKED_MODE_DENIAL.subway;
+    if (denial.q.test(String(question || ""))) {
+      const m = out.match(denial.a[L]);
+      if (m && !NOT_MENTIONED.test(m[0]) && !KO_NOT_IN_FAQ.test(m[0])) {
+        const rest = (out.slice(0, m.index) + out.slice(m.index + m[0].length)).trim();
+        out = `${MODE_NOT_MENTIONED[L]}${rest ? " " + rest : ""}`;
+      }
+    }
+  }
+  return out || String(answer || "");
+}
 const SCOPE_ANSWERS = {
   zh: "这个问题超出本站范围。我只回答庆南大学的教务、宿舍、留学生生活等问题。",
   ko: "이 질문은 이 사이트의 범위를 벗어납니다. 경남대학교의 학사·기숙사·유학생 생활 관련 질문만 답변할 수 있어요.",
@@ -2988,7 +3074,7 @@ function suggestedFaqs(query, lang, limit) {
     const lab = document.createElement("div");
     lab.className = "ai-sources-label";
     if (isSmallTalk(item.question)) return;
-    const shown = relevantSources(ctx, SOURCE_MIN);
+    const shown = isUncoveredExistence(item.question) ? [] : relevantSources(ctx, SOURCE_MIN);
     if (!shown.length) {
       lab.textContent = t("ai_no_sources");
       box.appendChild(lab);
@@ -3360,7 +3446,7 @@ function suggestedFaqs(query, lang, limit) {
     };
     const cacheKey = aiCacheKey(payload);
     const hit = aiCacheGet(cacheKey);
-    if (hit) { item.ai[lang] = { state: "done", answer: hit, cached: true }; return; }
+    if (hit) { item.ai[lang] = { state: "done", answer: groundAiAnswer(item.question, hit, apiLang), cached: true }; return; }
     const rec = { state: "pending", partial: "" };
     item.ai[lang] = rec;
     let done = false;
@@ -3376,7 +3462,8 @@ function suggestedFaqs(query, lang, limit) {
       clearTimeout(slowTimer);
       clearTimeout(totalTimer);
       if (answer) aiCacheSet(cacheKey, answer);
-      item.ai[lang] = answer ? { state: "done", answer } : { state: "failed", reason: reason || "unknown" };
+      const grounded = answer ? groundAiAnswer(item.question, answer, apiLang) : answer;
+      item.ai[lang] = answer ? { state: "done", answer: grounded } : { state: "failed", reason: reason || "unknown" };
       if (!history.includes(item)) return;
       skipEnter = true;
       render();
@@ -3433,18 +3520,77 @@ function suggestedFaqs(query, lang, limit) {
       .catch((err) => finish(null, err && err.message === "http" ? "http" : "network"));
   }
   /* ---- English UI: machine translation of the official Chinese FAQ text, verified before display ---- */
+  /* Deterministic clean-up of English machine translations: translate Chinese words the model left untranslated and
+     normalize a few romanized place names. Only touches the displayed translation, never the source text.
+     Dorm bracket notes (e.g. [军事·男]) are left as the model wrote them. */
+  const EN_LEFTOVER_FIXES = [
+    [/信息公示网站/g, "information disclosure website"],
+    [/公示/g, " disclosure"],
+    [/\bLeisure Place\b/g, "Hue Place (휴 플레이스)"],
+    [/\b(?:Yueying-?dong|Moonshadow-?dong|Wolyeong-?dong|Woryoung-?dong)\b/gi, "Woryeong-dong"],
+    [/\bMasan Hap(?:jeo|jeong|po)-gu\b/gi, "Masan Happo-gu"],
+    [/\bForeigners['’] Will Center\b/gi, "Foreigner Civil Service Center"],
+    [/\bnotice\s*公告/g, "notice"],
+    [/公告/g, "notice"],
+    [/附属资料/g, " accompanying materials"],
+    [/\bB?八角亭\s*\((?:P'algeokjeong|Palgyeokjeong|팔각정)\)/g, "Octagonal Pavilion (팔각정)"],
+    [/八角亭/g, "Octagonal Pavilion (팔각정)"],
+    [/(?:sports\s*|体育)?特长生/g, "student athletes (체육특기자)"],
+    [/\bThe library \(본관\)/g, "The main building (본관)"],
+    [/\bGyuwon Building \(Goonwon Building\)/g, "Goun Hall (고운관)"],
+    [/\bMoon Shadow Pond \(Moonyeongji\)/g, "Woryeong Pond (월영지)"],
+    [/\bChangwon Hall \(3rd Engineering Building, Seonghun Building\)/g, "Seonghun Hall (3rd Engineering Building, 성훈관)"],
+    [/\bSannam Road Entrance\b/g, "Sanbuk Road Entrance"],
+    [/\bHaneul Building \(한마관\)/g, "Hanma Hall (한마관)"],
+    [/\(Hanma관,/g, "(한마관,"],
+    [/\bThe main gate \(main gate\)/g, "The main gate (정문)"],
+  ];
+  /* Korean official names that the source writes but the model dropped or romanized: put the Korean name back in parentheses. */
+  const EN_KO_NAME_RESTORE = [
+    ["한마상", /\bHanmasang\b(?!\s*\()/g, "Hanma statue (한마상)"],
+    ["한마미래관", /\bHanma Future Building\b(?!\s*\()/g, "Hanma Future Building (한마미래관)"],
+    ["화영운동장", /\bHwahyeong Sports Field\b/g, "화영운동장"],
+  ];
+  function polishEnglish(text, src) {
+    let out = String(text || "");
+    for (const [re, rep] of EN_LEFTOVER_FIXES) out = out.replace(re, rep);
+    const source = String(src || "");
+    for (const [ko, re, rep] of EN_KO_NAME_RESTORE) {
+      if (rep && source.includes(ko) && !out.includes(ko)) out = out.replace(re, rep);
+    }
+    return out.replace(/ {2,}/g, " ").replace(/ ([,.;:)])/g, "$1");
+  }
+  /* Verified translations are kept in localStorage so a returning visitor sees English instantly instead of waiting ~10 s again. */
+  function trStoreGet(key) {
+    for (const store of ["localStorage", "sessionStorage"]) {
+      try { const v = window[store].getItem(key); if (v) return v; } catch (e) { /* private mode */ }
+    }
+    return "";
+  }
+  function trStoreSet(key, text) {
+    for (const store of ["localStorage", "sessionStorage"]) {
+      try {
+        const st = window[store];
+        if (store === "localStorage") {
+          const mine = [];
+          for (let i = 0; i < st.length; i += 1) { const k = st.key(i); if (k && k.indexOf("faq_tr2:") === 0) mine.push(k); }
+          while (mine.length >= 120) st.removeItem(mine.shift());
+        }
+        st.setItem(key, text);
+        return;
+      } catch (e) { /* quota or private mode: try the next store */ }
+    }
+  }
   const trMemory = new Map();
   const trShowOriginal = new Set();
   function ensureTranslation(faq) {
     const src = String(faq.answer_zh || "").trim();
     if (!src || src.length > TR_MAX_CHARS) return null;
-    const key = "faq_tr1:" + faq.id + ":" + trHash(src);
+    const key = "faq_tr2:" + faq.id + ":" + trHash(src);
     let rec = trMemory.get(key);
     if (rec) return rec;
-    try {
-      const saved = sessionStorage.getItem(key);
-      if (saved) { rec = { state: "done", text: saved }; trMemory.set(key, rec); return rec; }
-    } catch (e) { /* private mode */ }
+    const saved = trStoreGet(key);
+    if (saved) { rec = { state: "done", text: saved }; trMemory.set(key, rec); return rec; }
     rec = { state: "pending" };
     trMemory.set(key, rec);
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -3462,11 +3608,12 @@ function suggestedFaqs(query, lang, limit) {
         return data && typeof data.answer === "string" ? data.answer : "";
       })
       .then((text) => {
-        const out = String(text || "").trim();
-        if (!verifyTranslation(src, out)) throw new Error("unverified");
+        const raw = String(text || "").trim();
+        if (!verifyTranslation(src, raw)) throw new Error("unverified");
+        const out = polishEnglish(raw, src);
         rec.state = "done";
         rec.text = out;
-        aiCacheSet(key, out);
+        trStoreSet(key, out);
       })
       .catch(() => { rec.state = "failed"; })
       .finally(() => {
@@ -3582,7 +3729,7 @@ function suggestedFaqs(query, lang, limit) {
   }
   /** Tap-to-answer FAQ chips shown while the AI is pending or failed, so the user never has to wait. */
   function appendPreview(card, item) {
-    if (isSmallTalk(item.question) || isOutOfScope(item.question)) return;
+    if (isSmallTalk(item.question) || isOutOfScope(item.question) || isUncoveredExistence(item.question)) return;
     // Only preview an FAQ that the source filter considers clearly relevant, so unrelated questions never show a random "closest FAQ".
     const c = relevantSources(item.contextFaqs || [], SOURCE_MIN)[0];
     if (!c || !isFilled(c.answer)) return;
@@ -3602,6 +3749,7 @@ function suggestedFaqs(query, lang, limit) {
     card.appendChild(box);
   }
   function appendPicks(card, item) {
+    if (isUncoveredExistence(item.question)) return;
     const picks = (item.picks || []).filter(unusedQuestion);
     if (!picks.length) return;
     const lab = document.createElement("div");
@@ -3851,7 +3999,7 @@ function suggestedFaqs(query, lang, limit) {
           card.append(body, chips);
           appendPicks(card, item);
         }
-        const suggestions = st === "done"
+        const suggestions = st === "done" && !isUncoveredExistence(item.question)
           ? [...(item.suggestions || []), ...(item.picks || [])].filter((f, i, a) => a.findIndex((g) => g.id === f.id) === i).filter(unusedQuestion).slice(0, 4)
           : [];
         if (suggestions.length) {
