@@ -1,0 +1,1547 @@
+{
+"note": "Second held-out set (round 3). Authored after the first set had been used for tuning; scored once at the end. No PII.",
+"items": [
+{
+"q": "想休学一年，什么时候提交申请",
+"lang": "zh",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "休学申请截止到哪天",
+"lang": "zh",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "学期中途能办休学吗",
+"lang": "zh",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "休学期满了怎么回学校上课",
+"lang": "zh",
+"expect": "F02",
+"split": "final"
+},
+{
+"q": "复学手续要准备什么",
+"lang": "zh",
+"expect": "F02",
+"split": "final"
+},
+{
+"q": "我想结束休学回来读书",
+"lang": "zh",
+"expect": "F02",
+"split": "final"
+},
+{
+"q": "差几个学分才能拿到毕业证",
+"lang": "zh",
+"expect": "F03",
+"split": "final"
+},
+{
+"q": "毕业学分够不够怎么算",
+"lang": "zh",
+"expect": "F03",
+"split": "final"
+},
+{
+"q": "下学期的课怎么抢",
+"lang": "zh",
+"expect": "F04",
+"split": "final"
+},
+{
+"q": "选课系统几号开放",
+"lang": "zh",
+"expect": "F04",
+"split": "final"
+},
+{
+"q": "选课的时间表在哪看",
+"lang": "zh",
+"expect": "F04",
+"split": "final"
+},
+{
+"q": "期末成绩出来了去哪里看",
+"lang": "zh",
+"expect": "F05",
+"split": "final"
+},
+{
+"q": "成绩单在哪查询",
+"lang": "zh",
+"expect": "F05",
+"split": "final"
+},
+{
+"q": "学校有什么奖学金可以申请",
+"lang": "zh",
+"expect": "F06",
+"split": "final"
+},
+{
+"q": "奖学金申请需要交什么材料",
+"lang": "zh",
+"expect": "F06",
+"split": "final"
+},
+{
+"q": "我想住校，宿舍怎么报名",
+"lang": "zh",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "宿舍申请的网址是什么",
+"lang": "zh",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "下学期住宿怎么登记",
+"lang": "zh",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "学费几号之前要缴清",
+"lang": "zh",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "缴费通知单什么时候发",
+"lang": "zh",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "学费分期付款可以吗",
+"lang": "zh",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "签证快到期了去哪里延期",
+"lang": "zh",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "外国人滞留期间延长怎么弄",
+"lang": "zh",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "我们系的办公室具体位置",
+"lang": "zh",
+"expect": "F10",
+"split": "final"
+},
+{
+"q": "去哪里找系助教",
+"lang": "zh",
+"expect": "F10",
+"split": "final"
+},
+{
+"q": "坐几路公交能到庆南大学",
+"lang": "zh",
+"expect": "F11",
+"split": "final"
+},
+{
+"q": "学校里哪里可以吃午饭",
+"lang": "zh",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "食堂今天吃什么菜单",
+"lang": "zh",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "外国留学生有什么奖学金",
+"lang": "zh",
+"expect": "F14",
+"split": "final"
+},
+{
+"q": "留学生能拿哪些奖学金",
+"lang": "zh",
+"expect": "F14",
+"split": "final"
+},
+{
+"q": "新生怎么办外国人登陆证",
+"lang": "zh",
+"expect": "F15",
+"split": "final"
+},
+{
+"q": "办居留卡要预约吗",
+"lang": "zh",
+"expect": "F15",
+"split": "final"
+},
+{
+"q": "换了住址要去出入境报告吗",
+"lang": "zh",
+"expect": "F16",
+"split": "final"
+},
+{
+"q": "搬到新房子后多久内要申报",
+"lang": "zh",
+"expect": "F16",
+"split": "final"
+},
+{
+"q": "留学生想兼职要先申请什么",
+"lang": "zh",
+"expect": "F17",
+"split": "final"
+},
+{
+"q": "打零工需不需要出入境许可",
+"lang": "zh",
+"expect": "F17",
+"split": "final"
+},
+{
+"q": "留学生一定要买医疗保险吗",
+"lang": "zh",
+"expect": "F18",
+"split": "final"
+},
+{
+"q": "国民健康保险怎么加入",
+"lang": "zh",
+"expect": "F18",
+"split": "final"
+},
+{
+"q": "国际交流处给留学生提供什么帮助",
+"lang": "zh",
+"expect": "F19",
+"split": "final"
+},
+{
+"q": "留学生有问题可以找哪个部门",
+"lang": "zh",
+"expect": "F19",
+"split": "final"
+},
+{
+"q": "想学韩语去哪里报名",
+"lang": "zh",
+"expect": "F20",
+"split": "final"
+},
+{
+"q": "语学堂课程怎么上",
+"lang": "zh",
+"expect": "F20",
+"split": "final"
+},
+{
+"q": "毕业要求的TOPIK等级是几级",
+"lang": "zh",
+"expect": "F21",
+"split": "final"
+},
+{
+"q": "TOPIK没过能毕业吗",
+"lang": "zh",
+"expect": "F21",
+"split": "final"
+},
+{
+"q": "需要一份在校证明去哪里打印",
+"lang": "zh",
+"expect": "F22",
+"split": "final"
+},
+{
+"q": "在学证明可以自助打印吗",
+"lang": "zh",
+"expect": "F22",
+"split": "final"
+},
+{
+"q": "学生系统密码忘了登不进去",
+"lang": "zh",
+"expect": "F23",
+"split": "final"
+},
+{
+"q": "学籍系统入口在哪",
+"lang": "zh",
+"expect": "F23",
+"split": "final"
+},
+{
+"q": "心情不好想找人聊聊学校有咨询吗",
+"lang": "zh",
+"expect": "F24",
+"split": "final"
+},
+{
+"q": "学校的心理辅导在哪里",
+"lang": "zh",
+"expect": "F24",
+"split": "final"
+},
+{
+"q": "在学校不舒服哪里能看病",
+"lang": "zh",
+"expect": "F25",
+"split": "final"
+},
+{
+"q": "校内有保健室吗",
+"lang": "zh",
+"expect": "F25",
+"split": "final"
+},
+{
+"q": "图书馆的座位怎么预约",
+"lang": "zh",
+"expect": "F26",
+"split": "final"
+},
+{
+"q": "毕业了想在韩国找工作用什么签证",
+"lang": "zh",
+"expect": "F29",
+"split": "final"
+},
+{
+"q": "D-10求职签证怎么申请",
+"lang": "zh",
+"expect": "F29",
+"split": "final"
+},
+{
+"q": "休学的话签证会被取消吗",
+"lang": "zh",
+"expect": "F30",
+"split": "final"
+},
+{
+"q": "办休学对滞留资格有没有影响",
+"lang": "zh",
+"expect": "F30",
+"split": "final"
+},
+{
+"q": "学期中间搬进宿舍可以吗",
+"lang": "zh",
+"expect": "F31",
+"split": "final"
+},
+{
+"q": "宿舍中途退住怎么退钱",
+"lang": "zh",
+"expect": "F31",
+"split": "final"
+},
+{
+"q": "寒假想继续住宿舍收多少钱",
+"lang": "zh",
+"expect": "F32",
+"split": "final"
+},
+{
+"q": "暑假住宿费用是多少",
+"lang": "zh",
+"expect": "F32",
+"split": "final"
+},
+{
+"q": "考TOPIK学校能报销报名费吗",
+"lang": "zh",
+"expect": "F33",
+"split": "final"
+},
+{
+"q": "新来的留学生宿舍费有减免吗",
+"lang": "zh",
+"expect": "F34",
+"split": "final"
+},
+{
+"q": "新生入学奖学金金额怎么确定",
+"lang": "zh",
+"expect": "F35",
+"split": "final"
+},
+{
+"q": "借的书到期了怎么续借",
+"lang": "zh",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "一次最多借多少本书",
+"lang": "zh",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "学业警告几次会被退学",
+"lang": "zh",
+"expect": "F37",
+"split": "final"
+},
+{
+"q": "成绩太差会受到什么处分",
+"lang": "zh",
+"expect": "F37",
+"split": "final"
+},
+{
+"q": "休学的时候还能上课吗",
+"lang": "zh",
+"expect": "F38",
+"split": "final"
+},
+{
+"q": "宿舍管理处的联系电话",
+"lang": "zh",
+"expect": "F39",
+"split": "final"
+},
+{
+"q": "健保卡一直没拿到怎么补",
+"lang": "zh",
+"expect": "F40",
+"split": "final"
+},
+{
+"q": "学校的邮寄地址是哪里",
+"lang": "zh",
+"expect": "F41",
+"split": "final"
+},
+{
+"q": "学校客服电话多少",
+"lang": "zh",
+"expect": "F41",
+"split": "final"
+},
+{
+"q": "想从现在的专业转到别的系",
+"lang": "zh",
+"expect": "F88",
+"split": "final"
+},
+{
+"q": "转系的申请条件是什么",
+"lang": "zh",
+"expect": "F88",
+"split": "final"
+},
+{
+"q": "不想读了怎么办理退学手续",
+"lang": "zh",
+"expect": "F89",
+"split": "final"
+},
+{
+"q": "退学能退回学费吗",
+"lang": "zh",
+"expect": "F89",
+"split": "final"
+},
+{
+"q": "想同时修两个专业怎么报",
+"lang": "zh",
+"expect": "F90",
+"split": "final"
+},
+{
+"q": "辅修和双学位怎么申请",
+"lang": "zh",
+"expect": "F90",
+"split": "final"
+},
+{
+"q": "退学之后想重新入学要怎么办",
+"lang": "zh",
+"expect": "F91",
+"split": "final"
+},
+{
+"q": "这学期期末考试是哪几天",
+"lang": "zh",
+"expect": "F92",
+"split": "final"
+},
+{
+"q": "寒假从哪天开始放",
+"lang": "zh",
+"expect": "F92",
+"split": "final"
+},
+{
+"q": "一个学期学费要交多少钱",
+"lang": "zh",
+"expect": "F93",
+"split": "final"
+},
+{
+"q": "学费大概是多少韩元",
+"lang": "zh",
+"expect": "F93",
+"split": "final"
+},
+{
+"q": "中央图书馆具体位置",
+"lang": "zh",
+"expect": "F62",
+"split": "final"
+},
+{
+"q": "去中央图书馆怎么走",
+"lang": "zh",
+"expect": "F62",
+"split": "final"
+},
+{
+"q": "正门在哪里",
+"lang": "zh",
+"expect": "F42",
+"split": "final"
+},
+{
+"q": "第一工学馆怎么走",
+"lang": "zh",
+"expect": "F13",
+"split": "final"
+},
+{
+"q": "体育馆的位置",
+"lang": "zh",
+"expect": "F70",
+"split": "final"
+},
+{
+"q": "考试院在哪",
+"lang": "zh",
+"expect": "F81",
+"split": "final"
+},
+{
+"q": "北门怎么去",
+"lang": "zh",
+"expect": "F75",
+"split": "final"
+},
+{
+"q": "南门在哪个方向",
+"lang": "zh",
+"expect": "F84",
+"split": "final"
+},
+{
+"q": "汉马馆在什么地方",
+"lang": "zh",
+"expect": "F66",
+"split": "final"
+},
+{
+"q": "有没有校园导览图",
+"lang": "zh",
+"expect": "F87",
+"split": "final"
+},
+{
+"q": "휴학 접수 기간이 언제까지예요",
+"lang": "ko",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "한 학기 쉬려는데 신청 방법 좀요",
+"lang": "ko",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "휴학 끝나고 다시 다니려면 뭐 해야 돼요",
+"lang": "ko",
+"expect": "F02",
+"split": "final"
+},
+{
+"q": "졸업까지 몇 학점 더 들어야 하는지 궁금해요",
+"lang": "ko",
+"expect": "F03",
+"split": "final"
+},
+{
+"q": "졸업 학점 기준이 어떻게 되나요",
+"lang": "ko",
+"expect": "F03",
+"split": "final"
+},
+{
+"q": "수강신청 일정 어디서 확인해요",
+"lang": "ko",
+"expect": "F04",
+"split": "final"
+},
+{
+"q": "수강 신청 언제부터 열려요",
+"lang": "ko",
+"expect": "F04",
+"split": "final"
+},
+{
+"q": "이번 학기 성적 조회하는 곳이요",
+"lang": "ko",
+"expect": "F05",
+"split": "final"
+},
+{
+"q": "장학금 받으려면 뭐 제출해야 해요",
+"lang": "ko",
+"expect": "F06",
+"split": "final"
+},
+{
+"q": "장학금 신청 기간 알려주세요",
+"lang": "ko",
+"expect": "F06",
+"split": "final"
+},
+{
+"q": "생활관 입사 신청 어디서 해요",
+"lang": "ko",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "기숙사 들어가고 싶은데 신청 절차가 궁금해요",
+"lang": "ko",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "등록금 납부 마감일이 언제예요",
+"lang": "ko",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "등록금 고지서 어디서 출력해요",
+"lang": "ko",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "체류기간 연장하려면 어떻게 해야 해요",
+"lang": "ko",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "비자 만료 전에 뭐 해야 돼요",
+"lang": "ko",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "학교 가는 버스 번호 알려주세요",
+"lang": "ko",
+"expect": "F11",
+"split": "final"
+},
+{
+"q": "마산 시내에서 학교까지 대중교통",
+"lang": "ko",
+"expect": "F11",
+"split": "final"
+},
+{
+"q": "점심 먹을 수 있는 식당 어디 있어요",
+"lang": "ko",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "오늘 학식 뭐 나와요",
+"lang": "ko",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "유학생이 받을 수 있는 장학금 종류",
+"lang": "ko",
+"expect": "F14",
+"split": "final"
+},
+{
+"q": "외국인 학생 장학제도",
+"lang": "ko",
+"expect": "F14",
+"split": "final"
+},
+{
+"q": "외국인등록 신청하려면 어디 가야 해요",
+"lang": "ko",
+"expect": "F15",
+"split": "final"
+},
+{
+"q": "유학생 알바 가능한가요",
+"lang": "ko",
+"expect": "F17",
+"split": "final"
+},
+{
+"q": "시간제 취업 허가 받는 방법",
+"lang": "ko",
+"expect": "F17",
+"split": "final"
+},
+{
+"q": "외국인 학생 의료보험 의무인가요",
+"lang": "ko",
+"expect": "F18",
+"split": "final"
+},
+{
+"q": "건강보험 가입 안 하면 어떻게 돼요",
+"lang": "ko",
+"expect": "F18",
+"split": "final"
+},
+{
+"q": "한국어 수업 듣고 싶은데 센터가 어디예요",
+"lang": "ko",
+"expect": "F20",
+"split": "final"
+},
+{
+"q": "졸업하려면 토픽 몇 급 필요한지 알려주세요",
+"lang": "ko",
+"expect": "F21",
+"split": "final"
+},
+{
+"q": "재학증명서 발급은 어디서 하나요",
+"lang": "ko",
+"expect": "F22",
+"split": "final"
+},
+{
+"q": "재학증명서 인터넷으로 뽑을 수 있어요",
+"lang": "ko",
+"expect": "F22",
+"split": "final"
+},
+{
+"q": "학생정보시스템 비밀번호를 잊어버렸어요",
+"lang": "ko",
+"expect": "F23",
+"split": "final"
+},
+{
+"q": "학정시 접속이 안 돼요",
+"lang": "ko",
+"expect": "F23",
+"split": "final"
+},
+{
+"q": "상담센터 이용하려면 예약해야 하나요",
+"lang": "ko",
+"expect": "F24",
+"split": "final"
+},
+{
+"q": "힘들 때 상담 받을 수 있는 곳",
+"lang": "ko",
+"expect": "F24",
+"split": "final"
+},
+{
+"q": "몸이 아플 때 갈 수 있는 보건실",
+"lang": "ko",
+"expect": "F25",
+"split": "final"
+},
+{
+"q": "도서관 열람실 이용 시간이 궁금해요",
+"lang": "ko",
+"expect": "F26",
+"split": "final"
+},
+{
+"q": "졸업 후 구직 비자 신청 방법",
+"lang": "ko",
+"expect": "F29",
+"split": "final"
+},
+{
+"q": "D-10 비자는 어떻게 받아요",
+"lang": "ko",
+"expect": "F29",
+"split": "final"
+},
+{
+"q": "휴학하면 체류자격 박탈되나요",
+"lang": "ko",
+"expect": "F30",
+"split": "final"
+},
+{
+"q": "방학에도 기숙사에서 지낼 수 있어요? 비용은요",
+"lang": "ko",
+"expect": "F32",
+"split": "final"
+},
+{
+"q": "토픽 시험 접수비 지원해주나요",
+"lang": "ko",
+"expect": "F33",
+"split": "final"
+},
+{
+"q": "신입 외국인 기숙사 비용 감면이 있나요",
+"lang": "ko",
+"expect": "F34",
+"split": "final"
+},
+{
+"q": "책 반납 연장하는 법",
+"lang": "ko",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "도서 대출 몇 권까지 가능한가요",
+"lang": "ko",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "학사 경고를 받게 되면 불이익이 뭐예요",
+"lang": "ko",
+"expect": "F37",
+"split": "final"
+},
+{
+"q": "휴학했는데 수강신청 가능해요",
+"lang": "ko",
+"expect": "F38",
+"split": "final"
+},
+{
+"q": "생활관 사무실 전화번호 알려주세요",
+"lang": "ko",
+"expect": "F39",
+"split": "final"
+},
+{
+"q": "건강보험 카드가 안 왔어요 어떻게 하죠",
+"lang": "ko",
+"expect": "F40",
+"split": "final"
+},
+{
+"q": "학교 대표 전화 번호가 뭐예요",
+"lang": "ko",
+"expect": "F41",
+"split": "final"
+},
+{
+"q": "다른 학과로 옮기고 싶어요",
+"lang": "ko",
+"expect": "F88",
+"split": "final"
+},
+{
+"q": "자퇴 처리하고 싶은데 등록금 환불돼요",
+"lang": "ko",
+"expect": "F89",
+"split": "final"
+},
+{
+"q": "복수전공이랑 부전공 신청 방법",
+"lang": "ko",
+"expect": "F90",
+"split": "final"
+},
+{
+"q": "자퇴 후에 다시 입학하려면",
+"lang": "ko",
+"expect": "F91",
+"split": "final"
+},
+{
+"q": "기말고사 언제 시작해요",
+"lang": "ko",
+"expect": "F92",
+"split": "final"
+},
+{
+"q": "방학 시작일 알려주세요",
+"lang": "ko",
+"expect": "F92",
+"split": "final"
+},
+{
+"q": "한 학기 등록금이 얼마나 돼요",
+"lang": "ko",
+"expect": "F93",
+"split": "final"
+},
+{
+"q": "등록금 액수가 궁금해요",
+"lang": "ko",
+"expect": "F93",
+"split": "final"
+},
+{
+"q": "중앙도서관 어디 있어요",
+"lang": "ko",
+"expect": "F62",
+"split": "final"
+},
+{
+"q": "체육관 어떻게 가요",
+"lang": "ko",
+"expect": "F70",
+"split": "final"
+},
+{
+"q": "북문으로 가려면",
+"lang": "ko",
+"expect": "F75",
+"split": "final"
+},
+{
+"q": "남문 위치가 궁금해요",
+"lang": "ko",
+"expect": "F84",
+"split": "final"
+},
+{
+"q": "정문 어디예요",
+"lang": "ko",
+"expect": "F42",
+"split": "final"
+},
+{
+"q": "when is the deadline to apply for leave of absence",
+"lang": "en",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "I want to take a semester off",
+"lang": "en",
+"expect": "F01",
+"split": "final"
+},
+{
+"q": "how do I come back after taking time off",
+"lang": "en",
+"expect": "F02",
+"split": "final"
+},
+{
+"q": "how many credits until I graduate",
+"lang": "en",
+"expect": "F03",
+"split": "final"
+},
+{
+"q": "do I have enough credits to graduate",
+"lang": "en",
+"expect": "F03",
+"split": "final"
+},
+{
+"q": "how do I sign up for classes",
+"lang": "en",
+"expect": "F04",
+"split": "final"
+},
+{
+"q": "where do I see my grades this semester",
+"lang": "en",
+"expect": "F05",
+"split": "final"
+},
+{
+"q": "how can I apply for a scholarship",
+"lang": "en",
+"expect": "F06",
+"split": "final"
+},
+{
+"q": "scholarship application deadline",
+"lang": "en",
+"expect": "F06",
+"split": "final"
+},
+{
+"q": "how to apply for the dorm",
+"lang": "en",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "I want to live in the dormitory",
+"lang": "en",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "when is tuition due",
+"lang": "en",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "how do I pay my tuition",
+"lang": "en",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "how to extend my visa",
+"lang": "en",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "my visa expires soon what should I do",
+"lang": "en",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "how can I get to the university by bus",
+"lang": "en",
+"expect": "F11",
+"split": "final"
+},
+{
+"q": "bus from Masan station to campus",
+"lang": "en",
+"expect": "F11",
+"split": "final"
+},
+{
+"q": "where can students have lunch",
+"lang": "en",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "what is on the cafeteria menu",
+"lang": "en",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "scholarships available for foreign students",
+"lang": "en",
+"expect": "F14",
+"split": "final"
+},
+{
+"q": "how can I get my alien registration card",
+"lang": "en",
+"expect": "F15",
+"split": "final"
+},
+{
+"q": "can international students do part-time jobs",
+"lang": "en",
+"expect": "F17",
+"split": "final"
+},
+{
+"q": "do I need permission for a part time job",
+"lang": "en",
+"expect": "F17",
+"split": "final"
+},
+{
+"q": "is national health insurance mandatory for foreign students",
+"lang": "en",
+"expect": "F18",
+"split": "final"
+},
+{
+"q": "where can I study Korean at the university",
+"lang": "en",
+"expect": "F20",
+"split": "final"
+},
+{
+"q": "what TOPIK level is required for graduation",
+"lang": "en",
+"expect": "F21",
+"split": "final"
+},
+{
+"q": "where can I get a certificate of enrollment",
+"lang": "en",
+"expect": "F22",
+"split": "final"
+},
+{
+"q": "I need a proof of enrollment letter",
+"lang": "en",
+"expect": "F22",
+"split": "final"
+},
+{
+"q": "I forgot my password for the student portal",
+"lang": "en",
+"expect": "F23",
+"split": "final"
+},
+{
+"q": "is there someone I can talk to about my stress",
+"lang": "en",
+"expect": "F24",
+"split": "final"
+},
+{
+"q": "does the university offer counseling",
+"lang": "en",
+"expect": "F24",
+"split": "final"
+},
+{
+"q": "I feel sick where is the campus clinic",
+"lang": "en",
+"expect": "F25",
+"split": "final"
+},
+{
+"q": "library hours and borrowing rules",
+"lang": "en",
+"expect": "F26",
+"split": "final"
+},
+{
+"q": "what visa can I get to look for work after I graduate",
+"lang": "en",
+"expect": "F29",
+"split": "final"
+},
+{
+"q": "D-10 job seeking visa",
+"lang": "en",
+"expect": "F29",
+"split": "final"
+},
+{
+"q": "does a leave of absence affect my visa status",
+"lang": "en",
+"expect": "F30",
+"split": "final"
+},
+{
+"q": "how much does it cost to stay in the dorm during winter break",
+"lang": "en",
+"expect": "F32",
+"split": "final"
+},
+{
+"q": "does the school pay for the TOPIK test fee",
+"lang": "en",
+"expect": "F33",
+"split": "final"
+},
+{
+"q": "how do I renew library books",
+"lang": "en",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "how many books can I borrow at once",
+"lang": "en",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "what happens with academic probation",
+"lang": "en",
+"expect": "F37",
+"split": "final"
+},
+{
+"q": "what is the dorm office phone number",
+"lang": "en",
+"expect": "F39",
+"split": "final"
+},
+{
+"q": "my health insurance card never arrived",
+"lang": "en",
+"expect": "F40",
+"split": "final"
+},
+{
+"q": "what is the university's address and phone number",
+"lang": "en",
+"expect": "F41",
+"split": "final"
+},
+{
+"q": "can I change my major to another department",
+"lang": "en",
+"expect": "F88",
+"split": "final"
+},
+{
+"q": "how do I drop out of the university",
+"lang": "en",
+"expect": "F89",
+"split": "final"
+},
+{
+"q": "how to apply for a double major",
+"lang": "en",
+"expect": "F90",
+"split": "final"
+},
+{
+"q": "I dropped out and want to enroll again",
+"lang": "en",
+"expect": "F91",
+"split": "final"
+},
+{
+"q": "when do final exams start",
+"lang": "en",
+"expect": "F92",
+"split": "final"
+},
+{
+"q": "when does winter vacation begin",
+"lang": "en",
+"expect": "F92",
+"split": "final"
+},
+{
+"q": "how much do I pay in tuition each semester",
+"lang": "en",
+"expect": "F93",
+"split": "final"
+},
+{
+"q": "where is the central library",
+"lang": "en",
+"expect": "F62",
+"split": "final"
+},
+{
+"q": "how do I get to the gym",
+"lang": "en",
+"expect": "F70",
+"split": "final"
+},
+{
+"q": "where is the north gate",
+"lang": "en",
+"expect": "F75",
+"split": "final"
+},
+{
+"q": "dormitory 入住申请 怎么弄",
+"lang": "mixed",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "기숙사 apply 어디서 해요",
+"lang": "mixed",
+"expect": "F07",
+"split": "final"
+},
+{
+"q": "tuition 缴费 deadline",
+"lang": "mixed",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "등록금 payment 방법",
+"lang": "mixed",
+"expect": "F08",
+"split": "final"
+},
+{
+"q": "visa 延期 어떻게",
+"lang": "mixed",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "비자 extension 方法",
+"lang": "mixed",
+"expect": "F09",
+"split": "final"
+},
+{
+"q": "外国人登录证 ARC 발급",
+"lang": "mixed",
+"expect": "F15",
+"split": "final"
+},
+{
+"q": "ARC card 신청 방법",
+"lang": "mixed",
+"expect": "F15",
+"split": "final"
+},
+{
+"q": "student portal 비밀번호 忘了",
+"lang": "mixed",
+"expect": "F23",
+"split": "final"
+},
+{
+"q": "library 도서관 hours",
+"lang": "mixed",
+"expect": "F26",
+"split": "final"
+},
+{
+"q": "图书馆 opening time 알려줘",
+"lang": "mixed",
+"expect": "F26",
+"split": "final"
+},
+{
+"q": "건강보험 insurance 必须吗",
+"lang": "mixed",
+"expect": "F18",
+"split": "final"
+},
+{
+"q": "library 책 续借 방법",
+"lang": "mixed",
+"expect": "F36",
+"split": "final"
+},
+{
+"q": "cafeteria 食堂 메뉴",
+"lang": "mixed",
+"expect": "F12",
+"split": "final"
+},
+{
+"q": "dorm 전화 number 多少",
+"lang": "mixed",
+"expect": "F39",
+"split": "final"
+},
+{
+"q": "how to cook kimchi fried rice",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "recommend a good movie",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "how do I learn to play guitar",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "what's the best phone to buy",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "translate 'hello' into Japanese",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "how tall is Mount Everest",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "can you write me a poem",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "what is 15 times 23",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "明天釜山会下雨吗",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "怎么做红烧肉",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "世界杯冠军是谁",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "你觉得人工智能会取代人类吗",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "北京到上海的高铁多少钱",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "东京有什么好玩的",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "一加一等于几",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "感冒了吃什么药好",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "오늘 점심 뭐 먹지",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "부산에서 서울까지 KTX 얼마예요",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "넷플릭스 추천해줘",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "김치찌개 끓이는 법",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "손흥민 어느 팀이야",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "내일 비 와요",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "파이썬 공부 어떻게 시작해요",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "아이폰 신형 가격",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "주말에 갈 만한 데이트 장소",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "환율 얼마예요",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "I love you",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "你好",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "안녕하세요 반갑습니다",
+"lang": "ko",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "thanks",
+"lang": "en",
+"expect": "none",
+"split": "final"
+},
+{
+"q": "谢谢你",
+"lang": "zh",
+"expect": "none",
+"split": "final"
+}
+]
+}

@@ -2120,6 +2120,8 @@ function isConfidentMatch(query, row, lang) {
   if (!row) return false;
   if (row.en !== undefined) return !!row.enOK;
   if (row.pinned) return true;
+  if (row.bmOK) return true;
+  if (row.bmVeto) return false;
   query = row.q || query;
   if (row.faq && row.faq.id === "F87" && isMapQuery(query) && row.score >= THRESHOLD) return true;
   return !!(row.score >= THRESHOLD && matchConfidence(query, row.faq, lang) >= THRESHOLD);
@@ -2173,17 +2175,110 @@ function enScore(tokens, id) {
   }
   return max ? max + Math.min(extra, 3) * 0.1 : 0;
 }
+/* ---- English fallback: IDF-weighted word overlap with typo correction and a small synonym table. The keyword phrases above stay the precise path. ---- */
+const EN_STOP = new Set("a an the is are was were be been am do does did i me my we our you your can could would should will may might to of in on at for from with by and or but it its this that these those what which who whom how when where why if as about into than then so there here have has had get got want need please tell show know any some also just much many more very really too not no yes there's i'm it's can't don't".split(" "));
+const EN_SYN = {
+  eat: ["cafeteria", "meal"], food: ["cafeteria", "meal"], lunch: ["cafeteria", "meal"], dinner: ["cafeteria", "meal"], breakfast: ["cafeteria", "meal"], hungry: ["cafeteria"], restaurant: ["cafeteria"], canteen: ["cafeteria"],
+  signin: ["login", "portal"], login: ["portal"], password: ["portal", "login"], account: ["portal"],
+  fee: ["tuition"], payment: ["tuition", "pay"], pay: ["tuition"], price: ["tuition"], cost: ["tuition"],
+  hostel: ["dorm"], dormitory: ["dorm"], housing: ["dorm"], accommodation: ["dorm"], residence: ["dorm"], room: ["dorm"], lodging: ["dorm"],
+  loan: ["scholarship"], grant: ["scholarship"], bursary: ["scholarship"], financial: ["scholarship"], aid: ["scholarship"],
+  gpa: ["grade"], result: ["grade"], transcript: ["grade"], score: ["grade"], mark: ["grade"],
+  course: ["class", "register"], subject: ["class"], enrol: ["register"], enroll: ["register"], enrolment: ["register"], enrollment: ["register"], timetable: ["class"],
+  job: ["work", "employment"], career: ["employment"], employ: ["employment"], intern: ["work"], employed: ["employment"],
+  drop: ["withdraw"], quit: ["withdraw"], dropout: ["withdraw"], leave: ["absence"], break: ["absence"], suspend: ["absence"], suspension: ["absence"], hiatus: ["absence"],
+  graduate: ["graduation"], degree: ["graduation"], diploma: ["graduation"],
+  doctor: ["clinic"], sick: ["clinic"], hospital: ["clinic"], medical: ["clinic", "health"], illness: ["clinic"], nurse: ["clinic"],
+  therapy: ["counseling"], counselor: ["counseling"], counsellor: ["counseling"], stress: ["counseling"], mental: ["counseling"], psychological: ["counseling"],
+  book: ["library", "borrow"], lend: ["borrow"], loan_: ["borrow"], reading: ["library"],
+  taxi: ["bus"], subway: ["bus"], train: ["bus"], transport: ["bus"], transportation: ["bus"], directions: ["bus"], commute: ["bus"], station: ["bus"], airport: ["bus"],
+  residency: ["visa", "alien"], immigration: ["visa", "alien"], extension: ["extend"], renew: ["extend"], prolong: ["extend"], arc: ["alien"], foreigner: ["alien"],
+  insurance: ["health"], nhis: ["health", "insurance"],
+  contact: ["phone"], call: ["phone"], telephone: ["phone"], number: ["phone"], hotline: ["phone"],
+  address: ["address"], location: ["where"], located: ["where"], find: ["where"],
+  term: ["semester"], schedule: ["calendar"], date: ["calendar"], holiday: ["calendar", "vacation"], exam: ["calendar"], midterm: ["calendar"], finals: ["calendar"],
+  major: ["major"], switch: ["transfer"], change: ["transfer"], minor: ["minor"],
+  korean: ["topik"], language: ["topik"], proficiency: ["topik"],
+  credit: ["credit"], unit: ["credit"], requirement: ["requirement"], warning: ["warning"], probation: ["warning"], fail: ["warning"],
+  certificate: ["certificate"], proof: ["certificate"], enrolled: ["enrollment", "certificate"], letter: ["certificate"],
+  readmit: ["return"], readmission: ["return"], reinstate: ["return"], comeback: ["return"], rejoin: ["return"], resume: ["return"],
+  discount: ["subsidy"], waiver: ["subsidy"], reduction: ["subsidy"], cheaper: ["subsidy"],
+  office: ["department"], faculty: ["department"], professor: ["department"],
+};
+const EN_DOCS = (() => {
+  const stopT = new Set([...EN_STOP].flatMap((w) => enTokens(w)));
+  const keep = (w) => w.length > 1 && !stopT.has(w);
+  const docs = [];
+  const df = new Map();
+  for (const id of Object.keys(FAQ_EN)) {
+    const set = new Set();
+    for (const w of enTokens((FAQ_EN[id].q || "") + " " + FAQ_EN[id].k.join(" "))) if (keep(w)) set.add(w);
+    docs.push({ id, set });
+    for (const w of set) df.set(w, (df.get(w) || 0) + 1);
+  }
+  const N = docs.length;
+  const idf = new Map();
+  for (const [w, c] of df) idf.set(w, Math.log(1 + (N - c + 0.5) / (c + 0.5)));
+  const syn = new Map();
+  for (const w of Object.keys(EN_SYN)) {
+    const key = enTokens(w.replace(/_$/, ""))[0];
+    if (!key) continue;
+    syn.set(key, EN_SYN[w].flatMap((x) => enTokens(x)));
+  }
+  return { docs, idf, syn, stopT, vocab: [...df.keys()], maxIdf: Math.log(1 + (N + 0.5) / 0.5) };
+})();
+function enCorrect(w) {
+  if (EN_DOCS.idf.has(w) || EN_DOCS.syn.has(w) || w.length < 5 || /\d/.test(w)) return w;
+  const lim = w.length >= 8 ? 2 : 1;
+  let best = null, bestD = lim + 1;
+  for (const v of EN_DOCS.vocab) {
+    if (Math.abs(v.length - w.length) > lim || v.length < 4) continue;
+    const d = levenshteinLite(w, v);
+    if (d < bestD || (d === bestD && best && EN_DOCS.idf.get(v) > EN_DOCS.idf.get(best))) { bestD = d; best = v; }
+  }
+  return best && bestD <= lim ? best : w;
+}
+function enBagScores(query) {
+  const toks = [...new Set(enTokens(query).filter((w) => w.length > 1 && !EN_DOCS.stopT.has(w)).map(enCorrect))];
+  const out = new Map();
+  let tot = 0;
+  for (const w of toks) tot += EN_DOCS.idf.get(w) || (EN_DOCS.syn.has(w) ? 0.6 * EN_DOCS.maxIdf : EN_DOCS.maxIdf);
+  for (const d of EN_DOCS.docs) {
+    let sum = 0;
+    for (const w of toks) {
+      let g = d.set.has(w) ? EN_DOCS.idf.get(w) : 0;
+      if (!g && EN_DOCS.syn.has(w)) for (const x of EN_DOCS.syn.get(w)) if (d.set.has(x)) { g = 0.6 * EN_DOCS.idf.get(x); break; }
+      sum += g;
+    }
+    out.set(d.id, tot ? sum / tot : 0);
+  }
+  return out;
+}
+const EN_BAG_RANK_W = 3;
+const EN_BAG_ACCEPT_MIN = 0.55;
+const EN_BAG_ACCEPT_MARGIN = 0.12;
 function enSearch(query, topK) {
   const tokens = enTokens(query);
+  const bag = enBagScores(query);
   const rows = FAQ_DATA.map((faq) => {
     const pts = FAQ_EN[faq.id] ? enScore(tokens, faq.id) : 0;
-    return { faq, score: Math.min(1.5, pts * 0.5), content: 0, hits: pts ? 1 : 0, en: pts };
+    return { faq, score: Math.min(1.5, pts * 0.5), content: 0, hits: pts ? 1 : 0, en: pts, bag: bag.get(faq.id) || 0 };
   });
-  rows.sort((a, b) => (b.en - a.en) || (a.faq.id < b.faq.id ? -1 : 1));
-  const top = rows[0] ? rows[0].en : 0;
-  const second = rows[1] ? rows[1].en : 0;
-  if (rows[0]) rows[0].enOK = top >= 1 && top - second >= 0.75;
-  for (const r of rows) r.enNear = r.en >= 1 && r.en >= top - 1;
+  const rankV = (r) => r.en + EN_BAG_RANK_W * r.bag;
+  rows.sort((a, b) => (rankV(b) - rankV(a)) || (a.faq.id < b.faq.id ? -1 : 1));
+  const byEn = rows.slice().sort((a, b) => (b.en - a.en) || (a.faq.id < b.faq.id ? -1 : 1));
+  const top = byEn[0] ? byEn[0].en : 0;
+  const second = byEn[1] ? byEn[1].en : 0;
+  const lead = rows[0];
+  if (lead) {
+    const bagSorted = rows.map((r) => r.bag).sort((a, b) => b - a);
+    const bagTop = bagSorted[0];
+    const phraseOK = lead === byEn[0] && top >= 1 && top - second >= 0.75;
+    const bagOK = lead.bag === bagTop && bagTop >= EN_BAG_ACCEPT_MIN && bagTop - bagSorted[1] >= EN_BAG_ACCEPT_MARGIN && (lead.en >= 1 || top < 1);
+    lead.enOK = phraseOK || bagOK;
+  }
+  const bagLead = Math.max(...rows.map((r) => r.bag));
+  for (const r of rows) r.enNear = (r.en >= 1 && r.en >= top - 1) || (r.bag >= 0.4 && r.bag >= bagLead - 0.1);
   return rows.slice(0, topK);
 }
 /* ---- zh/ko: exact aliases, filler stripping and phrase rewrites, used before the generic scorer gives up ---- */
@@ -2214,6 +2309,82 @@ function altQueries(query) {
   for (const [re, text] of REWRITES) if (re.test(query) || (stripped && re.test(stripped))) add(text);
   add(stripped);
   return out;
+}
+
+/* ---- zh/ko second opinion: IDF-weighted character-bigram overlap against each FAQ's terms, questions, tags and (down-weighted) answer text.
+   Used to re-rank the term scorer and to let two independent scorers agree before an answer is shown instantly. ---- */
+const BM_ANSWER_W = 0.15;
+const BM_RANK_W = 1.5;
+const BM_ACCEPT_MIN = 0.3;
+const BM_ACCEPT_MARGIN = 0.15;
+const BM_VETO_MARGIN = 0.15;
+const BM_LATIN_W = 0.7;
+const BM_RERANK_MIN = 0.2;
+function bmGrams(text) {
+  const out = [];
+  const n = normalize(text).replace(/[a-z0-9]+/g, (m) => " " + m + " ");
+  for (const part of n.split(" ")) {
+    if (!part) continue;
+    if (/^[a-z0-9]+$/.test(part)) { out.push(part); continue; }
+    for (let i = 0; i < part.length - 1; i++) out.push(part.slice(i, i + 2));
+    for (const c of part) if (HANZI.test(c)) out.push(c);
+  }
+  return out;
+}
+const BM_INDEX = (() => {
+  const docs = FAQ_DATA.map((f) => {
+    const main = [...(f.terms_ko || []), ...(f.terms_zh || []), f.question_ko, f.question_zh, ...(f.tags || [])].join(" ");
+    const tf = new Map();
+    for (const g of bmGrams(main)) tf.set(g, 1);
+    for (const g of bmGrams((f.answer || "") + " " + (f.answer_zh || ""))) if (!tf.has(g)) tf.set(g, BM_ANSWER_W);
+    return { id: f.id, tf };
+  });
+  const df = new Map();
+  for (const d of docs) for (const g of d.tf.keys()) df.set(g, (df.get(g) || 0) + 1);
+  const N = docs.length;
+  const idf = new Map();
+  for (const [g, c] of df) idf.set(g, Math.log(1 + (N - c + 0.5) / (c + 0.5)));
+  return { docs, idf, maxIdf: Math.log(1 + (N + 0.5) / 0.5) };
+})();
+function bmScores(query) {
+  const qg = [...new Set(bmGrams(query))];
+  const out = new Map();
+  let tot = 0;
+  for (const g of qg) tot += BM_INDEX.idf.get(g) || BM_INDEX.maxIdf;
+  for (const d of BM_INDEX.docs) {
+    let sum = 0;
+    for (const g of qg) {
+      const f = d.tf.get(g);
+      if (f) sum += BM_INDEX.idf.get(g) * f;
+    }
+    out.set(d.id, tot ? sum / tot : 0);
+  }
+  return out;
+}
+/* Re-rank (stable) by term score + bigram score, and record whether both scorers agree on the winner. */
+function rerankWithBigrams(rows, query) {
+  if (rows.length < 2 || rows[0].pinned) return rows;
+  const bm = bmScores(query);
+  const latin = (String(query).match(/[A-Za-z][A-Za-z'.-]{2,}/g) || []).join(" ");
+  if (latin) {
+    for (const [id, v] of enBagScores(latin)) bm.set(id, (bm.get(id) || 0) + BM_LATIN_W * v);
+  }
+  let top = null, topS = 0, second = 0;
+  for (const [id, v] of bm) {
+    if (v > topS) { second = topS; topS = v; top = id; } else if (v > second) second = v;
+  }
+  if (topS < BM_RERANK_MIN) return rows; // nothing in common with any FAQ: keep the term scorer's order
+  const margin = topS - second;
+  const ranked = rows
+    .map((r, i) => ({ r, i, v: Math.min(1.5, r.score + r.content) + BM_RANK_W * bm.get(r.faq.id) }))
+    .sort((a, b) => (b.v - a.v) || (a.i - b.i))
+    .map((x) => { x.r.vv = x.v; return x.r; });
+  const lead = ranked[0];
+  lead.vGap = ranked.length > 1 ? ranked[0].vv - ranked[1].vv : 1;
+  lead.bm = topS;
+  lead.bmOK = top === lead.faq.id && topS >= BM_ACCEPT_MIN && margin >= BM_ACCEPT_MARGIN;
+  lead.bmVeto = top !== lead.faq.id && margin >= BM_VETO_MARGIN;
+  return ranked;
 }
 
 function searchFaqsRaw(query, lang) {
@@ -2298,6 +2469,7 @@ function searchFaqs(query, lang, topK) {
       }
     }
   }
+  if (rows.length) rows = rerankWithBigrams(rows, rows[0].q || query);
   return rows.slice(0, topK);
 }
 /** Likely FAQ entries to offer while the AI is still thinking (or if it fails): confident ones plus close runners-up. */
