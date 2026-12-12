@@ -11,7 +11,7 @@ const osm = JSON.parse(fs.readFileSync(new URL("../assets/map/osm-buildings.json
 const layers = JSON.parse(fs.readFileSync(new URL("../assets/map/osm-campus-layers.json", import.meta.url), "utf8"));
 const schematic = JSON.parse(fs.readFileSync(new URL("../assets/map/schematic-buildings.json", import.meta.url), "utf8"));
 
-const REJECTED_OSM_IDS = [1062069659, 1061922824, 1061923278, 1062066160];
+const REJECTED_OSM_IDS = [1062069659, 1061922824, 1062066160];
 
 test("changjo-43 is a closed schematic ring around the official marker", () => {
   assert.equal(schematic.notOsm, true);

@@ -27,7 +27,7 @@ test("official floors enrich the directory without moving verified geometry", ()
   assert.equal(poi.entries.filter((entry) => (entry.floors || []).length).length, 27);
   const original = poi.entries.filter((entry) => /^F(4[1-9]|5\d|6\d|7\d|8[0-6])$/.test(entry.faqId));
   const lines = original.map((entry) => [entry.faqId, entry.category, entry.spatialStatus, entry.nameZh, entry.nameKo, (entry.osmBuildingIds || []).join(".")].join("|"));
-  assert.equal(crypto.createHash("sha256").update(lines.join("\n")).digest("hex"), "722f62de583e32a3b6a5180c4082d6104f66d4c727ebc3bbd20ebe2135c5146e");
+  assert.equal(crypto.createHash("sha256").update(lines.join("\n")).digest("hex"), "de4ed7f7d4cfde09a2ceab80538afdf972d61fc9eeae439a0132a430edd19130" /* 2026-12-12: F54/F56/F61/F66/F73 bound by official campus-tour markers */);
   assert.equal(crypto.createHash("sha256").update(JSON.stringify(poi.generalMapFaqDraft)).digest("hex"), "6819840cfc368ded1bb51b900e5164e404f617abace91685cf5a3db85f03d297");
   assert.equal(crypto.createHash("sha256").update(JSON.stringify(poi.schematicBuildingDefaults)).digest("hex"), "ca5ada22294a94d54faca66fb954fcc7fa89f21905a1ef54eb3b5a6ba7319bfe");
   const changjo = poi.entries.find((entry) => entry.faqId === "F83");
@@ -49,12 +49,12 @@ test("official floors enrich the directory without moving verified geometry", ()
   assert.equal(poi.entries.find((entry) => entry.faqId === "F85").highlightRole, "international-red");
   assert.deepEqual(poi.entries.find((entry) => entry.faqId === "F13").osmBuildingIds, [1062065374]);
   assert.deepEqual(poi.entries.find((entry) => entry.entryId === "POI-MUSEUM").osmBuildingIds, [1062065818]);
-  assert.equal(poi.entries.some((entry) => (entry.osmBuildingIds || []).includes(1061923278)), false);
+  assert.deepEqual(poi.entries.filter((entry) => (entry.osmBuildingIds || []).includes(1061923278)).map((entry) => entry.faqId), ["F66"]);
   assert.equal(poi.entries.find((entry) => entry.entryId === "OSM-1062071802").osmBuildingIds.length, 0);
   assert.equal(poi.entries.find((entry) => entry.entryId === "OSM-1062063659").osmBuildingIds.length, 0);
   const linked = new Set(poi.entries.flatMap((entry) => entry.osmBuildingIds || []));
   assert.deepEqual(poi.entries.find((entry) => entry.entryId === "OSM-1062069659").osmBuildingIds, [1062069659]);
-  assert.equal(linked.size, 18);
+  assert.equal(linked.size, 22);
   assert.equal(osm.buildings.length, 25);
 });
 

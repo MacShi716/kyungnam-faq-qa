@@ -1734,6 +1734,16 @@ function showDetail(entries, focus, building) {
     overview.textContent = text;
     shell.info.appendChild(overview);
   }
+  const seenLocation = new Set();
+  for (const entry of list) {
+    const where = lang === "en" ? entry.locationNoteEn : lang === "ko" ? entry.locationNoteKo : entry.locationNoteZh;
+    if (!where || seenLocation.has(where)) continue;
+    seenLocation.add(where);
+    const located = document.createElement("p");
+    located.className = "map-location-note";
+    located.textContent = where;
+    shell.info.appendChild(located);
+  }
   const floors = mergeFloors(list);
   const floorHead = document.createElement("h4");
   floorHead.textContent = copy.floorTitle;

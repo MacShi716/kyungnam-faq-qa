@@ -1141,16 +1141,19 @@
       "nameKo": "혁신융합관",
       "nameZh": "创新融合馆",
       "category": "academic",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1062071802
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
-        "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517"
+        "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "혁신융합관은 경남대 캠퍼스맵 14번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "创新融合馆（혁신융합관）在庆南大学校园地图 14 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 14,
       "summaryZh": "2026年官方校园地图中的创新融合馆，编号14。",
       "summaryKo": "2026년 공식 캠퍼스맵의 혁신융합관, 지도 번호 14번입니다.",
@@ -1162,6 +1165,12 @@
           "labelZh": "2026年官方校园地图",
           "labelKo": "2026 공식 캠퍼스맵",
           "url": "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -1174,7 +1183,17 @@
       "labelZh": "创新融合馆",
       "labelKo": "혁신융합관",
       "nameEn": "Innovation Convergence Hall",
-      "labelEn": "Innovation Convergence Hall"
+      "labelEn": "Innovation Convergence Hall",
+      "officialTourMarker": {
+        "lat": 35.17888557510074,
+        "lon": 128.55469951942786,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "osmOldNameKo": "생활과학관",
+      "locationNoteZh": "位置依据：官网校园导览的「혁신융합관」标记落在这栋楼的轮廓内（OSM 旧名「생활과학관」）。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '혁신융합관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '생활과학관').",
+      "locationNoteEn": "Location: the official campus-tour marker for Innovation Convergence Hall lies inside this outline (older map name differs)."
     },
     {
       "faqId": "F55",
@@ -1256,19 +1275,22 @@
       "nameKo": "보건의료관",
       "nameZh": "保健医疗馆",
       "category": "academic",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1062070770
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
         "https://www.kyungnam.ac.kr/natcol/5025/subview.do",
         "https://www.kyungnam.ac.kr/nur/6452/subview.do",
-        "https://www.kyungnam.ac.kr/ot/10516/subview.do"
+        "https://www.kyungnam.ac.kr/ot/10516/subview.do",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "보건의료관은 경남대 캠퍼스맵 16번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "保健医疗馆（보건의료관）在庆南大学校园地图 16 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 16,
       "summaryZh": "2026年官方校园地图中的保健医疗馆，编号16。官网已核实的设施包括：健康保健学院教学行政室、303教室（官网仅给出房间号，未明确楼层；不据此推断3层）、702、703教室（官网仅给出房间号，未明确楼层；不据此推断7层）。",
       "summaryKo": "2026년 공식 캠퍼스맵의 보건의료관, 지도 번호 16번입니다.공식 자료에서 확인한 시설: 건강보건대학 교학행정실, 303강의실(공식 자료에 호실만 표기되어 층수는 추정하지 않음), 702·703강의실(호실만 표기되어 층수는 추정하지 않음).",
@@ -1310,6 +1332,12 @@
           "labelZh": "官方说明",
           "labelKo": "공식 안내",
           "url": "https://www.kyungnam.ac.kr/ot/10516/subview.do"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -1338,7 +1366,17 @@
       "labelZh": "保健医疗馆",
       "labelKo": "보건의료관",
       "nameEn": "Health & Medical Hall",
-      "labelEn": "Health & Medical Hall"
+      "labelEn": "Health & Medical Hall",
+      "officialTourMarker": {
+        "lat": 35.1784160614905,
+        "lon": 128.55406489787663,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "osmOldNameKo": "산학협력관",
+      "locationNoteZh": "位置依据：官网校园导览的「보건의료관」标记落在这栋楼的轮廓内（OSM 旧名「산학협력관」）。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '보건의료관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '산학협력관').",
+      "locationNoteEn": "Location: the official campus-tour marker for Health & Medical Hall lies inside this outline (older map name differs)."
     },
     {
       "faqId": "F57",
@@ -1721,16 +1759,19 @@
       "nameKo": "제2경영관",
       "nameZh": "第二经营馆",
       "category": "academic",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1062063659
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
-        "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517"
+        "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "제2경영관은 경남대 캠퍼스맵 21번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "第二经营馆（제2경영관）在庆南大学校园地图 21 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 21,
       "summaryZh": "2026年官方校园地图中的第二经营馆，编号21。",
       "summaryKo": "2026년 공식 캠퍼스맵의 제2경영관, 지도 번호 21번입니다.",
@@ -1742,6 +1783,12 @@
           "labelZh": "2026年官方校园地图",
           "labelKo": "2026 공식 캠퍼스맵",
           "url": "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -1754,7 +1801,17 @@
       "labelZh": "第二经营馆",
       "labelKo": "제2경영관",
       "nameEn": "Business Building 2",
-      "labelEn": "Business Building 2"
+      "labelEn": "Business Building 2",
+      "officialTourMarker": {
+        "lat": 35.18071212480454,
+        "lon": 128.55282428513462,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "osmOldNameKo": "제2경상관",
+      "locationNoteZh": "位置依据：官网校园导览的「제2경영관」标记落在这栋楼的轮廓内（OSM 旧名「제2경상관」）。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '제2경영관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '제2경상관').",
+      "locationNoteEn": "Location: the official campus-tour marker for Business Building 2 lies inside this outline (older map name differs)."
     },
     {
       "faqId": "F62",
@@ -2303,19 +2360,22 @@
       "nameKo": "한마관",
       "nameZh": "汉马馆",
       "category": "academic",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1061923278
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
         "https://www.kyungnam.ac.kr/dorm/3162/subview.do",
         "https://www.kyungnam.ac.kr/ko/4424/subview.do",
-        "https://www.kyungnam.ac.kr/ko/4311/subview.do"
+        "https://www.kyungnam.ac.kr/ko/4311/subview.do",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "한마관은 경남대 캠퍼스맵 26번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "汉马馆（한마관，食堂）在庆南大学校园地图 26 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 26,
       "summaryZh": "2026年官方校园地图中的汉马馆，编号26。官网已核实的设施包括：学生食堂、奖学福利组、社会服务中心。",
       "summaryKo": "2026년 공식 캠퍼스맵의 한마관, 지도 번호 26번입니다.공식 자료에서 확인한 시설: 학생식당, 장학복지팀, 사회봉사센터.",
@@ -2359,6 +2419,12 @@
           "labelZh": "官方说明",
           "labelKo": "공식 안내",
           "url": "https://www.kyungnam.ac.kr/ko/4311/subview.do"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -2406,7 +2472,17 @@
       "labelKo": "한마관",
       "nameEn": "Hanma Hall",
       "labelEn": "Hanma Hall",
-      "hoursEn": "Korea time (KST): dormitory cafeteria meals on weekdays (per the dormitory facility page): breakfast 08:00–09:30, lunch 11:00–14:00, dinner 17:30–19:00. Not on weekends or holidays; check the latest cafeteria notice."
+      "hoursEn": "Korea time (KST): dormitory cafeteria meals on weekdays (per the dormitory facility page): breakfast 08:00–09:30, lunch 11:00–14:00, dinner 17:30–19:00. Not on weekends or holidays; check the latest cafeteria notice.",
+      "officialTourMarker": {
+        "lat": 35.182720982228076,
+        "lon": 128.5521928804598,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "osmOldNameKo": "경남대학교박물관",
+      "locationNoteZh": "位置依据：官网校园导览的「한마관」标记落在这栋楼的轮廓内（OSM 旧名「경남대학교박물관」）。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '한마관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '경남대학교박물관').",
+      "locationNoteEn": "Location: the official campus-tour marker for Hanma Hall lies inside this outline (older map name differs)."
     },
     {
       "faqId": "F67",
@@ -3099,18 +3175,21 @@
       "nameKo": "제3한마생활관",
       "nameZh": "第三汉马馆",
       "category": "dorm",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1062066666
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
         "https://www.kyungnam.ac.kr/dorm/3162/subview.do",
-        "https://www.kyungnam.ac.kr/ko/6347/subview.do"
+        "https://www.kyungnam.ac.kr/ko/6347/subview.do",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "제3한마생활관은 경남대 캠퍼스맵 33번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "第三汉马馆（宿舍，제3한마생활관）在庆南大学校园地图 33 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 33,
       "summaryZh": "2026年官方校园地图中的第三汉马生活馆，编号33。官网已核实的设施包括：生活馆公共设施、生活馆行政咨询。",
       "summaryKo": "2026년 공식 캠퍼스맵의 제3한마생활관, 지도 번호 33번입니다.공식 자료에서 확인한 시설: 생활관 공용시설, 생활관 행정 문의.",
@@ -3147,6 +3226,12 @@
           "labelZh": "官方说明",
           "labelKo": "공식 안내",
           "url": "https://www.kyungnam.ac.kr/ko/6347/subview.do"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -3240,7 +3325,16 @@
       "labelKo": "제3한마생활관",
       "nameEn": "Hanma Dormitory 3",
       "labelEn": "Hanma Dormitory 3",
-      "hoursEn": "Korea time (KST): official shared facilities: study room 24 hours; study café, lounge and ironing room 05:00–23:40. These are dormitory rules and do not mean the facilities are open to visitors."
+      "hoursEn": "Korea time (KST): official shared facilities: study room 24 hours; study café, lounge and ironing room 05:00–23:40. These are dormitory rules and do not mean the facilities are open to visitors.",
+      "officialTourMarker": {
+        "lat": 35.184744771968795,
+        "lon": 128.55320838392507,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "locationNoteZh": "位置依据：官网校园导览的「제3한마생활관」标记落在这栋楼的轮廓内。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '제3한마생활관' 표시가 이 건물 윤곽 안에 있습니다.",
+      "locationNoteEn": "Location: the official campus-tour marker for Hanma Dormitory 3 lies inside this outline."
     },
     {
       "faqId": "F74",
@@ -4445,13 +4539,15 @@
       "osmBuildingIds": [],
       "spatialStatus": "unmapped-text-only",
       "positionXZ": null,
-      "sourceUrls": [],
+      "sourceUrls": [
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
+      ],
       "sourceCheckedAt": "2026-11-24",
-      "textKo": "OSM의 건물명이며 이번에 확인한 공식 자료로 현행 명칭·지도 번호·층별 용도를 확정하지 못했습니다. 유사 명칭 건물과 합치지 않습니다.",
-      "textZh": "这是OSM中的楼栋名称；本轮查阅的官方资料未证实其现行名称、地图编号及楼层用途，暂不与相似名称楼栋合并。",
+      "textKo": "OSM의 옛 건물명입니다. 공식 캠퍼스투어는 이 건물을 '혁신융합관'(으)로 표시하므로 지도에서는 혁신융합관(으)로 보여 줍니다.",
+      "textZh": "这是 OSM 里的旧楼名。官网校园导览把「혁신융합관」标在这栋楼上，地图上按创新融合馆（혁신융합관）显示。",
       "provenance": "Official public kyungnam.ac.kr pages; geometry attached only where the audited OSM name link already existed",
-      "summaryZh": "这是OSM中的楼栋名称；本轮查阅的官方资料未证实其现行名称、地图编号及楼层用途，暂不与相似名称楼栋合并。",
-      "summaryKo": "OSM의 건물명이며 이번에 확인한 공식 자료로 현행 명칭·지도 번호·층별 용도를 확정하지 못했습니다. 유사 명칭 건물과 합치지 않습니다.",
+      "summaryZh": "这是 OSM 里的旧楼名。官网校园导览把「혁신융합관」标在这栋楼上，地图上按创新融合馆（혁신융합관）显示。",
+      "summaryKo": "OSM의 옛 건물명입니다. 공식 캠퍼스투어는 이 건물을 '혁신융합관'(으)로 표시하므로 지도에서는 혁신융합관(으)로 보여 줍니다.",
       "facilitiesZh": [],
       "facilitiesKo": [],
       "phones": [],
@@ -4461,7 +4557,7 @@
       "floorGuideStatus": "not-published-online",
       "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
       "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
-      "verificationLevel": "unresolved-osm-name",
+      "verificationLevel": "osm-old-name",
       "nameEn": "Human Ecology Hall",
       "labelEn": "Human Ecology Hall"
     },
@@ -4511,13 +4607,15 @@
       "osmBuildingIds": [],
       "spatialStatus": "unmapped-text-only",
       "positionXZ": null,
-      "sourceUrls": [],
+      "sourceUrls": [
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
+      ],
       "sourceCheckedAt": "2026-11-24",
-      "textKo": "OSM의 건물명이며 이번에 확인한 공식 자료로 현행 명칭·지도 번호·층별 용도를 확정하지 못했습니다. 유사 명칭 건물과 합치지 않습니다.",
-      "textZh": "这是OSM中的楼栋名称；本轮查阅的官方资料未证实其现行名称、地图编号及楼层用途，暂不与相似名称楼栋合并。",
+      "textKo": "OSM의 옛 건물명입니다. 공식 캠퍼스투어는 이 건물을 '제2경영관'(으)로 표시하므로 지도에서는 제2경영관(으)로 보여 줍니다.",
+      "textZh": "这是 OSM 里的旧楼名。官网校园导览把「제2경영관」标在这栋楼上，地图上按第二经营馆（제2경영관）显示。",
       "provenance": "Official public kyungnam.ac.kr pages; geometry attached only where the audited OSM name link already existed",
-      "summaryZh": "这是OSM中的楼栋名称；本轮查阅的官方资料未证实其现行名称、地图编号及楼层用途，暂不与相似名称楼栋合并。",
-      "summaryKo": "OSM의 건물명이며 이번에 확인한 공식 자료로 현행 명칭·지도 번호·층별 용도를 확정하지 못했습니다. 유사 명칭 건물과 합치지 않습니다.",
+      "summaryZh": "这是 OSM 里的旧楼名。官网校园导览把「제2경영관」标在这栋楼上，地图上按第二经营馆（제2경영관）显示。",
+      "summaryKo": "OSM의 옛 건물명입니다. 공식 캠퍼스투어는 이 건물을 '제2경영관'(으)로 표시하므로 지도에서는 제2경영관(으)로 보여 줍니다.",
       "facilitiesZh": [],
       "facilitiesKo": [],
       "phones": [],
@@ -4527,7 +4625,7 @@
       "floorGuideStatus": "not-published-online",
       "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
       "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
-      "verificationLevel": "unresolved-osm-name",
+      "verificationLevel": "osm-old-name",
       "nameEn": "Business & Commerce Hall 2",
       "labelEn": "Business & Commerce Hall 2"
     }

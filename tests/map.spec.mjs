@@ -339,7 +339,7 @@ test("colored hillside, red hubs, on-map labels, and floor search", async ({ pag
   expect(snap.trees).toBeGreaterThanOrEqual(40);
   expect(snap.trees).toBeLessThanOrEqual(480);
   const oldMuseum = snap.buildings.find((item) => item.osmId === 1061923278);
-  expect(oldMuseum.kind).toBe("neutral");
+  expect(oldMuseum.kind).toBe("mapped");
   expect(oldMuseum.roof).not.toBe("ef4444");
   expect(oldMuseum.mass).not.toBe("c92a2a");
   const mapped = snap.buildings.filter((item) => item.kind === "mapped");

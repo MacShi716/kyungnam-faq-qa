@@ -28,7 +28,7 @@ test("source files stay isolated", () => {
   assert.equal(terrain.width, 32);
   assert.equal(terrain.height, 36);
   assert.equal(poi.entries.length, 52);
-  assert.equal(poi.entries.filter((e) => e.osmBuildingIds.length).length, 20);
+  assert.equal(poi.entries.filter((e) => e.osmBuildingIds.length).length, 25);
 });
 
 test("terrain mesh uses NW-SE triangles and relative elevations", () => {
