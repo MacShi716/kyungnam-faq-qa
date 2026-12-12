@@ -769,7 +769,7 @@ function createShell(opts) {
     nav: { dest: null, route: null, distanceM: null, arrived: false },
     navFallbackLabel: TEXT[lang].routeFallback,
     walkGraph: null, navLine: null, highlightUntil: 0, dayPhase: 0,
-    onOpenFaq: opts.onOpenFaq, faqId: opts.faqId || "",
+    onOpenFaq: opts.onOpenFaq, onLocate: opts.onLocate, faqId: opts.faqId || "",
     favorites: readFavs(), favOwner: favoriteOwner(browserStore), category: "all", query: "", labelsOn: true,
     unbinds: [], buildings: [], pickables: [], webgl: false, glDisposed: false,
     raf: 0, interacting: false, tween: null, selectedId: null, hoverId: null, orbitPress: null,
@@ -1471,6 +1471,24 @@ function meshIdFor(entry) {
   return null;
 }
 
+/** Tell the page which place was just picked so it can show a short toast (user-driven selections only). */
+function notifyLocate(shell, entry, building) {
+  const cb = shell && shell.onLocate;
+  if (typeof cb !== "function") return;
+  let names = null;
+  if (entry) names = { zh: entry.nameZh, ko: entry.nameKo, en: entry.nameEn || entry.nameKo };
+  else if (building && building.tags) {
+    const tg = building.tags;
+    names = { zh: tg["name:zh"] || tg.name, ko: tg["name:ko"] || tg.name, en: tg["name:en"] || tg.name };
+  }
+  if (!names || !(names.zh || names.ko || names.en)) return;
+  try { cb(names); } catch (err) { /* toast is optional */ }
+}
+
+function motionBehavior() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 function openInternational() {
   const entry = findFaq("F86") || findFaq("F83");
   if (!entry) return;
@@ -1480,6 +1498,7 @@ function openInternational() {
     return;
   }
   showDetail(relatedEntries(entry), entry, null);
+  notifyLocate(session, entry, null);
 }
 
 function activateEntry(entry) {
@@ -1492,6 +1511,7 @@ function activateEntry(entry) {
     return;
   }
   showDetail(relatedEntries(entry), entry, null);
+  notifyLocate(session, entry, null);
 }
 
 function isDesign(entries) {
@@ -1992,8 +2012,9 @@ function selectBuilding(osmId, faqId) {
   else showUnlinked(record.building);
   if (faqId && shell.list) {
     const row = shell.list.querySelector(`[data-faq-id="${faqId}"]`);
-    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest", behavior: motionBehavior() });
   }
+  notifyLocate(shell, record.entries.length ? focus : null, record.building);
   if (shell.walk && shell.walk.active) {
     setWalkDestination(shell, destinationForRecord(shell, record));
   }
@@ -4039,6 +4060,7 @@ export async function open(opts) {
   opts = opts || {};
   if (session) {
     if (opts.onOpenFaq) session.onOpenFaq = opts.onOpenFaq;
+    if (opts.onLocate) session.onLocate = opts.onLocate;
     if (opts.lang) setLang(opts.lang);
     if (opts.theme) setTheme(opts.theme);
     if (opts.faqId) focusFaq(opts.faqId);
