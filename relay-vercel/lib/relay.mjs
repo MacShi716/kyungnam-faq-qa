@@ -18,7 +18,7 @@ export const MAX_ANSWER_CHARS = 4000;
 export const MAX_TRANSLATE_CHARS = 1800;
 export const MAX_TRANSLATE_OUTPUT_TOKENS = 1400;
 /** Streaming budgets: time to the first token, then the longest silence between tokens. */
-export const STREAM_FIRST_MS_PRIMARY = 4000;
+export const STREAM_FIRST_MS_PRIMARY = 3000;
 export const STREAM_FIRST_MS_FALLBACK = 7000;
 export const STREAM_IDLE_MS = 6000;
 /** After the primary model fails, skip it for this long so users do not pay its latency again. */
@@ -65,6 +65,9 @@ function promptLines(_modelLabel) {
     "- 摘录里没有提到的设施、交通方式或服务，不要判断它“有”或“没有”。不要说“学校没有游泳池”“学校附近没有地铁”这类话，只说“官方 FAQ 里没有提到……”，并建议向院系办公室或国际处确认。",
     "- 交通问题只转述摘录里写到的交通方式（例如公交线路）。用户问到摘录没写的方式（例如地铁）时，说明官方 FAQ 没有提到这种方式，不要说能不能坐，也不要估计所需时间。",
     "- 不要把没有把握的说法说成已经核实的学校规定。",
+    "- 摘录里没有的校内规定、设施或服务（例如宿舍门禁、快递收取地点、校车、学费分期），绝不能用肯定句或否定句说出具体规则、时间或地点（不要说「宿舍有门禁」「快递在行政室取」「没有校车」）；第一句先说明官方 FAQ 没有收录这项信息，再建议向学校相关部门确认。",
+    "- 不要在回答里写 [F17] 这类摘录编号。",
+    "- 如果用户问题后附有「这是追问」的说明，就结合上一问的主题回答，优先使用与上一问相同主题的摘录，不要被追问里的泛词（申请、条件、周末等）带到别的主题。",
   ].join("\n");
 
   const PROMPT_KO = [
@@ -92,6 +95,9 @@ function promptLines(_modelLabel) {
     "- 발췌에 나오지 않는 시설, 교통수단, 서비스가 \"있다\" 또는 \"없다\"고 판단하지 않는다. \"학교에 수영장이 없습니다\", \"학교 근처에 지하철이 없습니다\"처럼 말하지 말고, \"공식 FAQ에는 …에 대한 내용이 없습니다\"라고만 말한 뒤 학과 사무실이나 국제처에 확인하라고 안내한다.",
     "- 교통 질문은 발췌에 적힌 교통수단(예: 버스 노선)만 옮긴다. 사용자가 발췌에 없는 수단(예: 지하철)을 물으면 공식 FAQ에 그 수단에 대한 내용이 없다고 말하고, 탈 수 있는지 없는지 단정하거나 소요 시간을 추정하지 않는다.",
     "- 불확실한 답을 확인된 학교 규정처럼 말하지 않는다.",
+    "- 발췌에 없는 교내 규정·시설·서비스(예: 기숙사 통금, 택배 수령 장소, 셔틀버스, 등록금 분할 납부)는 \"통금이 있습니다\", \"택배는 행정실에서 받습니다\", \"셔틀버스는 없습니다\"처럼 긍정·부정으로 단정하지 않는다. 첫 문장에서 공식 FAQ에 그 정보가 없다고 말하고 담당 부서에 확인하라고 안내한다.",
+    "- 답변에 [F17] 같은 발췌 번호를 쓰지 않는다.",
+    "- 질문 뒤에 '추가 질문입니다'라는 설명이 있으면 앞 질문의 주제로 답하고, 같은 주제의 발췌를 우선 쓴다. 추가 질문 속 일반 단어(신청, 조건, 주말 등)에 끌려 다른 주제로 가지 않는다.",
   ].join("\n");
 
   const PROMPT_EN = [
@@ -119,6 +125,9 @@ function promptLines(_modelLabel) {
     "- Do not decide that a facility, transport option or service that the excerpts do not mention \"exists\" or \"does not exist\". Never say \"the school has no swimming pool\" or \"there is no subway near the school\"; say only \"The official FAQ does not mention …\" and suggest the department office or international office.",
     "- For transport questions, repeat only the transport options written in the excerpts (e.g. bus routes). If the user asks about an option the excerpts do not mention (e.g. the subway), say the official FAQ does not mention it; do not say whether it can be used and do not estimate travel time.",
     "- Do not present uncertain answers as verified school policy.",
+    "- For campus rules, facilities or services the excerpts do not mention (e.g. a dorm curfew, where to pick up packages, a campus shuttle, paying tuition in installments), never state a rule, time or place either way (do not say \"the dorm has a curfew\", \"pick up packages at the office\" or \"there is no shuttle\"). Start by saying the official FAQ has no information on it, then suggest confirming with the relevant office.",
+    "- Never write excerpt ids such as [F17] in the answer.",
+    "- If the question carries a note that it is a follow-up to a previous question, answer about that previous topic and prefer excerpts on the same topic; do not let generic words in the follow-up (apply, requirements, weekend) pull you to another topic.",
   ].join("\n");
 
   return { PROMPT_ZH, PROMPT_KO, PROMPT_EN };
@@ -178,7 +187,15 @@ const NO_EXCERPT_NOTE = {
   ko: "(시스템 안내: 이번에는 공식 FAQ 발췌가 없습니다. 위 질문이 경남대학교의 시설, 규정, 날짜, 전화번호, 비용, 절차에 관한 것이라면 \"공식 FAQ에 해당 항목이 없으니 학과 사무실이나 국제처에 확인하세요\"라고만 답하고 추측하지 말고, 그 시설이 있다거나 없다고도 말하지 마세요. 잡담이나 학교와 무관한 질문은 평소처럼 짧게 답하세요.)",
   en: "(System note: no official FAQ excerpt is attached. If the question above is about Kyungnam University facilities, rules, dates, phone numbers, fees or procedures, answer only: \"The official FAQ has no entry for this; please confirm with your department office or the international office.\" Do not guess, and do not say whether the school has it. Small talk or unrelated questions: answer briefly as usual.)",
 };
+const ANSWER_LANG_NOTE = { zh: "（请只用中文回答，不要写摘录编号。）", ko: "(한국어로만 답하고, 발췌 번호는 쓰지 마세요.)", en: "(Answer in English only; do not write excerpt ids.)" };
+/** Strip internal excerpt ids such as [F17] from an answer. */
+export function stripFaqIds(text) {
+  return String(text || "").replace(/\s*[\[［【(（]\s*F\d{2,3}(?:\s*[,，、]\s*F\d{2,3})*\s*[\]］】)）]/g, "").replace(/\s+([。.，,!！?？])/g, "$1");
+}
 export function formatUserMessage(question, context, lang) {
+  return `${formatUserMessageBody(question, context, lang)}\n\n${ANSWER_LANG_NOTE[lang] || ANSWER_LANG_NOTE.zh}`;
+}
+function formatUserMessageBody(question, context, lang) {
   if (!context.length) return `${question}\n\n${NO_EXCERPT_NOTE[lang] || NO_EXCERPT_NOTE.zh}`;
   let header;
   if (lang === "ko") {
@@ -313,7 +330,7 @@ const TRANSLATE_PROMPT = [
   "- For Korean office, building, system and form names, write the English name followed by the original in parentheses, e.g. Academic Affairs Team (학사관리팀).",
   "- Keep the sentence order and the list structure. Output only the translation, with no preface and no notes.",
   "- The output must be English: do not leave any Chinese characters untranslated, and do not glue a Chinese word onto an English word (never \"information公示\").",
-  "- Glossary: 대학알리미 = University Information Disclosure website (대학알리미); 휴 플레이스 = Hyu Place (휴 플레이스); 경남은행 = Kyungnam Bank (never Kyungsangnam-do Bank); 학정시 = the Student Information System. Korean building and place names without a common English name stay in Korean, in parentheses after a short English description.",
+  "- Glossary: 대학알리미 = University Information Disclosure website (대학알리미); 휴 플레이스 = Hyu Place (휴 플레이스); 경남은행 = Kyungnam Bank (never Kyungsangnam-do Bank); 한마생활관 = Hanma Dormitory (never Haneul); 수시 = rolling admission; 학정시 = the Student Information System. Korean building and place names without a common English name stay in Korean, in parentheses after a short English description.",
   "- Place names: 월영동 = Woryeong-dong; 마산합포구 = Masan Happo-gu; 창원시 = Changwon-si; 경남 = Gyeongsangnam-do.",
 ].join("\n");
 
@@ -577,7 +594,7 @@ export function createRelay(options = {}) {
           }
           if (!answer.trim()) { lastCode = "empty_answer"; noteFailure(model, primaryModel); continue; }
           let finalAnswer = answer.trim();
-          if (!translate) finalAnswer = dedupeOfficeConfirm(finalAnswer, lang);
+          if (!translate) finalAnswer = dedupeOfficeConfirm(stripFaqIds(finalAnswer), lang);
           if (cacheKey) cacheSet(cacheKey, { answer: finalAnswer, model });
           send({ done: true, model });
           return;
@@ -649,7 +666,7 @@ export function createRelay(options = {}) {
         return json(502, { error: "empty_answer" }, origin);
       }
       if (answer.length > answerCap) answer = answer.slice(0, answerCap).trim();
-      if (!translate) answer = dedupeOfficeConfirm(answer, lang);
+      if (!translate) answer = dedupeOfficeConfirm(stripFaqIds(answer), lang);
       if (!answer) {
         lastFailure = "empty_answer";
         noteFailure(model, primaryModel);

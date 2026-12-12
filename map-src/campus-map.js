@@ -256,6 +256,7 @@ const TEXT = {
     museumMoved: "This OSM outline still carries the old museum name. The university confirms the museum moved to Hanma Future Hall in 2008; this is not the current museum.",
     museumJump: "View Hanma Future Hall",
     unnamedBuilding: "Unnamed building",
+    floorNote: "Only official public information we found is listed; floors, rooms and uses not listed are unverified and should not be taken as empty.",
     cats: { all: "All", international: "International", academic: "Academic/Admin", dining: "Dining", dorm: "Dorms", other: "Landmarks/Other", fav: "Favorites" },
   },
 };
@@ -436,6 +437,7 @@ html.map-lock,html.map-lock body{overflow:hidden!important;height:100%}
 .map-account-form input,.map-account-form select{min-height:44px;width:100%;box-sizing:border-box;font:inherit}
 .map-account-form p{margin:0}
 .map-account-row{display:flex;gap:6px}
+.map-modal [hidden]{display:none !important}
 .map-account-row button{flex:1}
 .map-account-confirm{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--map-line);border-radius:8px}
 .map-account-confirm[hidden]{display:none !important}
@@ -1742,10 +1744,10 @@ function showDetail(entries, focus, building) {
   if (noteEntry) {
     const note = document.createElement("p");
     note.className = "map-floor-note";
-    note.textContent = lang !== "zh" ? (noteEntry.floorCoverageNoteKo || "") : (noteEntry.floorCoverageNoteZh || "");
+    note.textContent = lang === "en" ? (noteEntry.floorCoverageNoteKo || noteEntry.floorCoverageNoteZh ? TEXT.en.floorNote : "") : lang === "ko" ? (noteEntry.floorCoverageNoteKo || "") : (noteEntry.floorCoverageNoteZh || "");
     const alt = document.createElement("p");
     alt.className = "map-floor-note-alt";
-    alt.textContent = lang !== "zh" ? (noteEntry.floorCoverageNoteZh || "") : (noteEntry.floorCoverageNoteKo || "");
+    alt.textContent = lang === "en" ? "" : lang === "ko" ? (noteEntry.floorCoverageNoteZh || "") : (noteEntry.floorCoverageNoteKo || "");
     if (note.textContent) shell.info.appendChild(note);
     if (alt.textContent) shell.info.appendChild(alt);
   }

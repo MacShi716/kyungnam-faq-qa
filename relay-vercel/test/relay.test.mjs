@@ -439,7 +439,7 @@ test("FAQ context is sanitized and appended to the user turn", async () => {
   ]);
   const merged = formatUserMessage("question?", [{ id: "F08", question: "등록금", answer: "은행" }], "zh");
   assert.match(merged, /\[F08\]/);
-  assert.match(merged, /question\?$/);
+  assert.match(merged, /question\?\n\n（请只用中文回答，不要写摘录编号。）$/);
   let userContent = "";
   const handle = relay(async (_url, init) => {
     userContent = JSON.parse(init.body).messages.at(-1).content;
