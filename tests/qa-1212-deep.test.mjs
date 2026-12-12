@@ -92,3 +92,9 @@ test("B8/B10: English map floor note is English; hidden account rows really hide
   assert.match(mapSrc, /alt\.textContent = lang === "en" \? ""/);
   assert.match(mapSrc, /\.map-modal \[hidden\]\{display:none !important\}/);
 });
+
+test("A2/A3: streamed partial text is grounded too (no uncovered claims while streaming)", () => {
+  const paint = html.slice(html.indexOf("function paint(text)"), html.indexOf("function paint(text)") + 400);
+  assert.match(paint, /stripFaqIds\(text\)/);
+  assert.match(paint, /groundUncovered\(item\.question, text, apiLang\)/);
+});
