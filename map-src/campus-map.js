@@ -21,7 +21,7 @@ import {
   sameBuildingId,
   showsNoMesh,
 } from "./present.mjs";
-import { blobMatchesQuery, entrySearchBlob } from "./search.mjs";
+import { blobMatchesQuery, entrySearchBlob, nameMatchesQuery } from "./search.mjs";
 import {
   applyAtmosphereTheme,
   buildCampusLayers,
@@ -207,6 +207,56 @@ const TEXT = {
     museumJump: "한마미래관 보기",
     unnamedBuilding: "미명명 건물",
     cats: { all: "전체", international: "국제 서비스", academic: "교육/행정", dining: "식당", dorm: "기숙사", other: "랜드마크/기타", fav: "즐겨찾기" },
+  },
+  en: {
+    close: "Close", zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Whole campus", north: "North up",
+    walk: "Walk", walkHint: "Walk on the ground", walkStop: "Stop walking",
+    account: "Local profile", nick: "Local nickname", male: "Male", female: "Female",
+    createProfile: "Create local profile", useProfile: "Use local profile",
+    localOnly: "Stored only in this browser. It is not an online account, does not sync to other devices, and cannot be recovered after clearing site data.",
+    avatarOnly: "Only used for the map avatar on this device; never uploaded.",
+    exitProfile: "Exit local profile", deleteProfile: "Delete local profile",
+    clearAccounts: "Clear local accounts and history", clearSite: "Clear all local data for this site",
+    clearSiteNote: "Clearing site data in the browser also removes everything, and it cannot be recovered.",
+    publicDevice: "On a shared device, exit or clear when you are done so the next person cannot see this profile.",
+    confirm: "Confirm", cancel: "Cancel",
+    nickLength: "Nicknames must be 1 to 20 characters.",
+    nickDigits: "Please choose another nickname; do not use long numbers such as a phone number or student ID.",
+    nickDuplicate: "This nickname already exists on this device.",
+    pickGender: "Please choose male or female. This is stored only on this device.",
+    move: "Move", look: "Look",
+    lookHint: "WASD move · Space jump · Shift run · V view · Esc exit",
+    lockHint: "Click the view to lock the mouse, then move the mouse to look around",
+    lockDrag: "The mouse cannot be locked here. Drag on the view to look around.",
+    touchHint: "Left stick to move · drag right side to look · button to jump",
+    jump: "Jump", view: "View", viewFirst: "First person", viewThird: "Third person",
+    forward: "Forward", back: "Back", left: "Left", right: "Right",
+    lookUp: "Look up", lookDown: "Look down", lookLeft: "Turn left", lookRight: "Turn right",
+    full: "Full screen", fullExit: "Exit full screen", directory: "Directory", search: "Search places",
+    privacy: "Do not enter personal data such as student ID or phone number", clearFav: "Clear favorites",
+    clearFavAsk: "Clear all favorites? Cancel keeps them.",
+    storage: "Saved only in this browser; clear it on shared devices", fav: "Favorite", favOn: "Favorited",
+    viewFaq: "View related FAQ", noFaq: "No related FAQ", textOnly: "Text only",
+    notice: "Copernicus · Sources & licenses", licenseTitle: "Data sources & licenses", loading: "Loading campus map…",
+    fallback: "3D models cannot be shown here. You can search the place list or open the official campus map.",
+    schematic: "This is a schematic map: terrain comes from an approx. 30 m satellite surface model (DSM), building footprints from OpenStreetMap outlines, and building heights are a uniform illustrative height. It is not surveyed terrain or heights, and not a navigation route. Changjo Hall (official map no. 43) has no OSM outline that can be safely matched, so its footprint is a schematic line, not ODbL data or a surveyed outline.",
+    summary: "Terrain elevation uses public Copernicus WorldDEM-30 data, only for this schematic campus map. The EU, ESA, DLR and Airbus take no responsibility for this use of the data and do not endorse this page.",
+    officialMap: "Kyungnam University 2026 campus map", ext: "External official link", empty: "No matching places", phone: "Phone",
+    dialog: "Kyungnam University 3D schematic campus map",
+    labels: "Labels", more: "More", tint: "Tint", cool: "Cool", neutral: "Default", warm: "Warm",
+    dayNight: "Day/Night", quality: "Quality", qualityAuto: "Auto", qualityLow: "Low", qualityHigh: "High",
+    routeFallback: "Straight-line guide (not a road)",
+    expandDetail: "Show details", collapseDetail: "Hide details",
+    floorTitle: "Rooms and uses by floor", facilities: "Facilities", hours: "Hours",
+    roleBadge: "International services", noMesh: "No 3D outline",
+    designLabel: "Design Hall · International Student Service Center",
+    intlTitle: "Office of International Affairs · Changjo Hall 1F",
+    mapNo: (n) => `Map no. ${n}`,
+    fresh: (date) => `The official ko/6382 page is dated ${date}. The floor was still listed when checked; follow on-site signs or the latest official guidance.`,
+    museumMoved: "This OSM outline still carries the old museum name. The university confirms the museum moved to Hanma Future Hall in 2008; this is not the current museum.",
+    museumJump: "View Hanma Future Hall",
+    unnamedBuilding: "Unnamed building",
+    cats: { all: "All", international: "International", academic: "Academic/Admin", dining: "Dining", dorm: "Dorms", other: "Landmarks/Other", fav: "Favorites" },
   },
 };
 
@@ -424,7 +474,7 @@ let bootGen = 0;
 let styleNode = null;
 
 function t() {
-  return TEXT[session && session.lang === "ko" ? "ko" : "zh"];
+  return TEXT[session && TEXT[session.lang] ? session.lang : "zh"];
 }
 
 const browserStore = {
@@ -634,7 +684,7 @@ function bind(shell, target, type, fn, opts) {
 
 function createShell(opts) {
   ensureStyle();
-  const lang = opts.lang === "ko" ? "ko" : "zh";
+  const lang = opts.lang === "ko" || opts.lang === "en" ? opts.lang : "zh";
   const root = document.createElement("div");
   root.className = "map-modal";
   root.dataset.theme = opts.theme === "dark" ? "dark" : "light";
@@ -715,7 +765,7 @@ function createShell(opts) {
     root, stage, canvas, status, fallback, toolbar, directory, info, labelLayer, walkUi, stick, knob, lookHint, touchHint, lockHint, crosshair, navHud, minimap, jumpBtn, attrib, attribBar, license,
     lang, theme: opts.theme === "dark" ? "dark" : "light", tint: readTint(), qualityPref: readQuality(),
     nav: { dest: null, route: null, distanceM: null, arrived: false },
-    navFallbackLabel: TEXT[lang === "ko" ? "ko" : "zh"].routeFallback,
+    navFallbackLabel: TEXT[lang].routeFallback,
     walkGraph: null, navLine: null, highlightUntil: 0, dayPhase: 0,
     onOpenFaq: opts.onOpenFaq, faqId: opts.faqId || "",
     favorites: readFavs(), favOwner: favoriteOwner(browserStore), category: "all", query: "", labelsOn: true,
@@ -1355,7 +1405,10 @@ function entryMatches(shell, entry) {
   } else if (shell.category === "other") {
     if (entry.category !== "landmark" && entry.category !== "campus") return false;
   } else if (shell.category !== "all" && entry.category !== shell.category) return false;
-  return blobMatchesQuery(entrySearchBlob(entry), shell.query);
+  if (!blobMatchesQuery(entrySearchBlob(entry), shell.query)) return false;
+  // When some places match by name (e.g. 图书馆 -> 中央图书馆), hide places that only mention the word in their room lists.
+  if (shell.poi && shell.poi.entries.some((other) => nameMatchesQuery(other, shell.query))) return nameMatchesQuery(entry, shell.query);
+  return true;
 }
 
 function renderDirectory() {
@@ -1619,7 +1672,7 @@ function showDetail(entries, focus, building) {
   const design = isDesign(list);
   const title = design
     ? copy.designLabel
-    : (lang === "ko" ? focusEntry.nameKo : focusEntry.nameZh);
+    : (lang === "en" ? (focusEntry.nameEn || focusEntry.nameKo) : lang === "ko" ? focusEntry.nameKo : focusEntry.nameZh);
   const sub = design
     ? other.designLabel
     : (lang === "ko" ? (focusEntry.labelZh || focusEntry.nameZh) : (focusEntry.labelKo || focusEntry.nameKo));
@@ -1649,8 +1702,8 @@ function showDetail(entries, focus, building) {
   if (badges.childElementCount) shell.info.appendChild(badges);
   const seenSummary = new Set();
   for (const entry of list) {
-    const summary = lang === "ko" ? entry.summaryKo : entry.summaryZh;
-    const fallback = lang === "ko" ? entry.textKo : entry.textZh;
+    const summary = lang !== "zh" ? entry.summaryKo : entry.summaryZh;
+    const fallback = lang !== "zh" ? entry.textKo : entry.textZh;
     const text = summary || fallback || "";
     if (!text || seenSummary.has(text)) continue;
     seenSummary.add(text);
@@ -1670,10 +1723,10 @@ function showDetail(entries, focus, building) {
       const li = document.createElement("li");
       li.dataset.floor = floor.floor || "";
       const strong = document.createElement("strong");
-      const label = lang === "ko" ? (floor.labelKo || floor.floor) : (floor.labelZh || floor.floor);
+      const label = lang !== "zh" ? (floor.labelKo || floor.floor) : (floor.labelZh || floor.floor);
       strong.textContent = floor.floor ? `${floor.floor} · ${label}` : label;
       const rooms = document.createElement("span");
-      const roomList = splitParts(lang === "ko" ? floor.roomsKo : floor.roomsZh);
+      const roomList = splitParts(lang !== "zh" ? floor.roomsKo : floor.roomsZh);
       rooms.textContent = roomList.join("、");
       li.append(strong, rooms);
       ul.appendChild(li);
@@ -1682,17 +1735,17 @@ function showDetail(entries, focus, building) {
   } else {
     const emptyFloors = document.createElement("p");
     emptyFloors.className = "map-meta";
-    emptyFloors.textContent = lang === "ko" ? "정보 없음" : "信息暂无";
+    emptyFloors.textContent = lang === "en" ? "No information" : lang === "ko" ? "정보 없음" : "信息暂无";
     shell.info.appendChild(emptyFloors);
   }
   const noteEntry = list.find((entry) => entry.floorCoverageNoteZh || entry.floorCoverageNoteKo) || list[0];
   if (noteEntry) {
     const note = document.createElement("p");
     note.className = "map-floor-note";
-    note.textContent = lang === "ko" ? (noteEntry.floorCoverageNoteKo || "") : (noteEntry.floorCoverageNoteZh || "");
+    note.textContent = lang !== "zh" ? (noteEntry.floorCoverageNoteKo || "") : (noteEntry.floorCoverageNoteZh || "");
     const alt = document.createElement("p");
     alt.className = "map-floor-note-alt";
-    alt.textContent = lang === "ko" ? (noteEntry.floorCoverageNoteZh || "") : (noteEntry.floorCoverageNoteKo || "");
+    alt.textContent = lang !== "zh" ? (noteEntry.floorCoverageNoteZh || "") : (noteEntry.floorCoverageNoteKo || "");
     if (note.textContent) shell.info.appendChild(note);
     if (alt.textContent) shell.info.appendChild(alt);
   }
@@ -1704,7 +1757,7 @@ function showDetail(entries, focus, building) {
     fresh.textContent = copy.fresh(date);
     shell.info.appendChild(fresh);
   }
-  const facilities = splitParts(list.flatMap((entry) => (lang === "ko" ? entry.facilitiesKo : entry.facilitiesZh) || []));
+  const facilities = splitParts(list.flatMap((entry) => (lang !== "zh" ? entry.facilitiesKo : entry.facilitiesZh) || []));
   if (facilities.length) {
     const head = document.createElement("h4");
     head.textContent = copy.facilities;
@@ -1719,7 +1772,7 @@ function showDetail(entries, focus, building) {
   }
   const hours = [];
   for (const entry of list) {
-    const value = lang === "ko" ? entry.hoursKo : entry.hoursZh;
+    const value = lang === "en" ? (entry.hoursEn || entry.hoursKo) : lang === "ko" ? entry.hoursKo : entry.hoursZh;
     if (value && !hours.includes(value)) hours.push(value);
   }
   if (hours.length) {
@@ -1752,7 +1805,7 @@ function showDetail(entries, focus, building) {
   for (const phone of phones) {
     const row = document.createElement("p");
     row.className = "map-phone";
-    const label = splitParts([lang === "ko" ? phone.labelKo : phone.labelZh]).join("、");
+    const label = splitParts([lang !== "zh" ? phone.labelKo : phone.labelZh]).join("、");
     row.textContent = `${copy.phone} ${label ? label + " " : ""}${phone.number}`;
     shell.info.appendChild(row);
   }
@@ -1907,6 +1960,7 @@ function labelText(record, lang) {
   if (record.osmId === RED_OSM_ID || record.kind === "red") return TEXT[lang].designLabel;
   const main = record.entries.find((entry) => entry.entryId !== "POI-MUSEUM" && entry.faqId !== "F85") || record.entries[0];
   if (!main) return "";
+  if (lang === "en") return main.labelEn || main.nameEn || main.labelKo || main.nameKo;
   if (lang === "ko") return main.labelKo || main.nameKo;
   return main.labelZh || main.nameZh;
 }
@@ -3138,7 +3192,7 @@ export function syncLocalProfile() {
 
 export function setLang(lang) {
   if (!session) return;
-  session.lang = lang === "ko" ? "ko" : "zh";
+  session.lang = lang === "ko" || lang === "en" ? lang : "zh";
   session.navFallbackLabel = TEXT[session.lang].routeFallback;
   paintChrome(session);
   paintAttribution(session);

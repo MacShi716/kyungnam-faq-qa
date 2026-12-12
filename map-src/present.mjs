@@ -31,8 +31,9 @@ const SECTION_LABEL = {
 export function displayTitle(entry, lang) {
   if (!entry) return "";
   if (entry.faqId === "F41") {
-    return lang === "ko" ? "경남대학교 (주소·대표전화)" : "庆南大学（地址与总机）";
+    return lang === "en" ? "Kyungnam University (address & main phone)" : lang === "ko" ? "경남대학교 (주소·대표전화)" : "庆南大学（地址与总机）";
   }
+  if (lang === "en") return entry.labelEn || entry.nameEn || entry.labelKo || entry.nameKo || "";
   if (lang === "ko") return entry.labelKo || entry.nameKo || "";
   return entry.labelZh || entry.nameZh || "";
 }
@@ -81,11 +82,11 @@ export function directoryRank(entry) {
 
 export function faqButtonLabel(entry, lang) {
   const name = displayTitle(entry, lang);
-  return lang === "ko" ? `FAQ: ${name}` : `FAQ：${name}`;
+  return lang === "zh" ? `FAQ：${name}` : `FAQ: ${name}`;
 }
 
 export function officialLinkLabel(link, entry, lang) {
-  const raw = lang === "ko" ? (link.labelKo || "") : (link.labelZh || "");
+  const raw = lang === "en" ? (link.labelEn || "") : lang === "ko" ? (link.labelKo || "") : (link.labelZh || "");
   if (raw && !GENERIC_LINK.has(raw)) return raw;
   let parsed = null;
   try { parsed = new URL(link.url); } catch (e) { parsed = null; }
@@ -96,8 +97,9 @@ export function officialLinkLabel(link, entry, lang) {
   const pageId = parts.find((part) => /^\d+$/.test(part));
   const section = parts[0] && parts[0] !== "ko" ? parts[0] : host.split(".")[0];
   let detail = "";
-  if (pageId && PAGE_LABEL[pageId]) detail = PAGE_LABEL[pageId][lang === "ko" ? 1 : 0];
-  else if (SECTION_LABEL[section]) detail = SECTION_LABEL[section][lang === "ko" ? 1 : 0];
+  if (pageId && PAGE_LABEL[pageId]) detail = PAGE_LABEL[pageId][lang !== "zh" ? 1 : 0];
+  else if (SECTION_LABEL[section]) detail = SECTION_LABEL[section][lang !== "zh" ? 1 : 0];
   else detail = pageId ? `${host}/${pageId}` : host;
+  if (lang === "en" && (PAGE_LABEL[pageId] || SECTION_LABEL[section])) detail = "official page (" + detail + ")";
   return place ? `${place} · ${detail}` : detail;
 }
