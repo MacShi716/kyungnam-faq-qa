@@ -44,7 +44,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F41",
       "labelZh": "学校地址",
-      "labelKo": "학교 주소"
+      "labelKo": "학교 주소",
+      "nameEn": "University address",
+      "labelEn": "University address"
     },
     {
       "faqId": "F42",
@@ -82,7 +84,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F42",
       "labelZh": "正门",
-      "labelKo": "정문"
+      "labelKo": "정문",
+      "nameEn": "Main Gate",
+      "labelEn": "Main Gate"
     },
     {
       "faqId": "F43",
@@ -120,7 +124,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F43",
       "labelZh": "正门布告栏",
-      "labelKo": "정문게시판"
+      "labelKo": "정문게시판",
+      "nameEn": "Main Gate Notice Board",
+      "labelEn": "Main Gate Notice Board"
     },
     {
       "faqId": "F44",
@@ -158,7 +164,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F44",
       "labelZh": "正门值班室",
-      "labelKo": "정문상황실"
+      "labelKo": "정문상황실",
+      "nameEn": "Main Gate Security Office",
+      "labelEn": "Main Gate Security Office"
     },
     {
       "faqId": "F45",
@@ -196,7 +204,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F45",
       "labelZh": "月影池",
-      "labelKo": "월영지"
+      "labelKo": "월영지",
+      "nameEn": "Woryeong Pond",
+      "labelEn": "Woryeong Pond"
     },
     {
       "faqId": "F46",
@@ -234,7 +244,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F46",
       "labelZh": "汉马像",
-      "labelKo": "한마상"
+      "labelKo": "한마상",
+      "nameEn": "Hanma Statue",
+      "labelEn": "Hanma Statue"
     },
     {
       "faqId": "F47",
@@ -272,7 +284,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F47",
       "labelZh": "10.18广场",
-      "labelKo": "10.18광장"
+      "labelKo": "10.18광장",
+      "nameEn": "10.18 Plaza",
+      "labelEn": "10.18 Plaza"
     },
     {
       "faqId": "F48",
@@ -373,7 +387,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F48",
       "labelZh": "国际语学馆",
-      "labelKo": "국제어학관"
+      "labelKo": "국제어학관",
+      "nameEn": "International Language Center",
+      "labelEn": "International Language Center"
     },
     {
       "faqId": "F49",
@@ -521,7 +537,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F49",
       "labelZh": "本馆",
-      "labelKo": "본관"
+      "labelKo": "본관",
+      "nameEn": "Main Building",
+      "labelEn": "Main Building"
     },
     {
       "faqId": "F50",
@@ -559,7 +577,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F50",
       "labelZh": "大运动场",
-      "labelKo": "대운동장"
+      "labelKo": "대운동장",
+      "nameEn": "Main Stadium",
+      "labelEn": "Main Stadium"
     },
     {
       "faqId": "F51",
@@ -691,7 +711,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F51",
       "labelZh": "孤云馆",
-      "labelKo": "고운관"
+      "labelKo": "고운관",
+      "nameEn": "Goun Hall",
+      "labelEn": "Goun Hall"
     },
     {
       "faqId": "F13",
@@ -966,7 +988,9 @@
       "verificationLevel": "official-detailed",
       "dataCautionsZh": [
         "建筑设施页含2022年第一学期分配表，不能当作2026年课程表或实时教室安排。"
-      ]
+      ],
+      "nameEn": "Engineering Building 1",
+      "labelEn": "Engineering Building 1"
     },
     {
       "faqId": "F52",
@@ -1004,7 +1028,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F52",
       "labelZh": "八角亭",
-      "labelKo": "팔각정"
+      "labelKo": "팔각정",
+      "nameEn": "Octagonal Pavilion",
+      "labelEn": "Octagonal Pavilion"
     },
     {
       "faqId": "F53",
@@ -1106,7 +1132,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F53",
       "labelZh": "第二工学馆",
-      "labelKo": "제2공학관"
+      "labelKo": "제2공학관",
+      "nameEn": "Engineering Building 2",
+      "labelEn": "Engineering Building 2"
     },
     {
       "faqId": "F54",
@@ -1144,7 +1172,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F54",
       "labelZh": "创新融合馆",
-      "labelKo": "혁신융합관"
+      "labelKo": "혁신융합관",
+      "nameEn": "Innovation Convergence Hall",
+      "labelEn": "Innovation Convergence Hall"
     },
     {
       "faqId": "F55",
@@ -1217,7 +1247,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F55",
       "labelZh": "成训馆（第三工学馆）",
-      "labelKo": "성훈관(제3공학관)"
+      "labelKo": "성훈관(제3공학관)",
+      "nameEn": "Seonghun Hall (Engineering Building 3)",
+      "labelEn": "Seonghun Hall (Engineering Building 3)"
     },
     {
       "faqId": "F56",
@@ -1304,7 +1336,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F56",
       "labelZh": "保健医疗馆",
-      "labelKo": "보건의료관"
+      "labelKo": "보건의료관",
+      "nameEn": "Health & Medical Hall",
+      "labelEn": "Health & Medical Hall"
     },
     {
       "faqId": "F57",
@@ -1413,7 +1447,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F57",
       "labelZh": "健康科学馆",
-      "labelKo": "건강과학관"
+      "labelKo": "건강과학관",
+      "nameEn": "Health Science Hall",
+      "labelEn": "Health Science Hall"
     },
     {
       "faqId": "F58",
@@ -1516,7 +1552,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F58",
       "labelZh": "第四工学馆",
-      "labelKo": "제4공학관"
+      "labelKo": "제4공학관",
+      "nameEn": "Engineering Building 4",
+      "labelEn": "Engineering Building 4"
     },
     {
       "faqId": "F59",
@@ -1556,7 +1594,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F59",
       "labelZh": "第五工学馆",
-      "labelKo": "제5공학관"
+      "labelKo": "제5공학관",
+      "nameEn": "Engineering Building 5",
+      "labelEn": "Engineering Building 5"
     },
     {
       "faqId": "F60",
@@ -1672,7 +1712,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F60",
       "labelZh": "教育馆",
-      "labelKo": "교육관"
+      "labelKo": "교육관",
+      "nameEn": "Education Hall",
+      "labelEn": "Education Hall"
     },
     {
       "faqId": "F61",
@@ -1710,7 +1752,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F61",
       "labelZh": "第二经营馆",
-      "labelKo": "제2경영관"
+      "labelKo": "제2경영관",
+      "nameEn": "Business Building 2",
+      "labelEn": "Business Building 2"
     },
     {
       "faqId": "F62",
@@ -1763,8 +1807,8 @@
           "sourceUrl": "https://library.kyungnam.ac.kr/webcontent/info/49"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：1层借还书处及休憩区、3层资料室、4层资料室：周一至周五08:00–17:00，周末闭馆；2层普通阅览室05:00–23:00。资料室关门前10分钟起限制进入；假期及临时调整以图书馆通知为准。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 1층 대출반납실·휴 플레이스, 3·4층 자료실은 월~금 08:00–17:00, 주말 휴관. 2층 일반열람실은 05:00–23:00. 자료실 마감 10분 전 입장 제한, 방학·임시 변경은 공지 확인.",
+      "hoursZh": "韩国时间（KST）：1层借还书处及休憩区、3层资料室、4层资料室：周一至周五09:00–18:00，周末闭馆；2层普通阅览室06:00–24:00。资料室关门前10分钟起限制进入；假期及临时调整以图书馆通知为准。",
+      "hoursKo": "한국 시간(KST): 1층 대출반납실·휴 플레이스, 3·4층 자료실은 월~금 09:00–18:00, 주말 휴관. 2층 일반열람실은 06:00–24:00. 자료실 마감 10분 전 입장 제한, 방학·임시 변경은 공지 확인.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -1985,7 +2029,10 @@
       ],
       "entryId": "F62",
       "labelZh": "中央图书馆",
-      "labelKo": "중앙도서관"
+      "labelKo": "중앙도서관",
+      "nameEn": "Central Library",
+      "labelEn": "Central Library",
+      "hoursEn": "Korea time (KST): 1F lending/returns desk and Hyu Place (휴 플레이스), 3F and 4F reading rooms: Mon–Fri 09:00–18:00, closed weekends. 2F general reading rooms: 06:00–24:00. Entry to the reading rooms closes 10 minutes before closing; check notices for vacation or temporary changes."
     },
     {
       "faqId": "F63",
@@ -2086,7 +2133,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F63",
       "labelZh": "法政馆",
-      "labelKo": "법정관"
+      "labelKo": "법정관",
+      "nameEn": "Law & Politics Hall",
+      "labelEn": "Law & Politics Hall"
     },
     {
       "faqId": "F64",
@@ -2124,7 +2173,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F64",
       "labelZh": "网球场",
-      "labelKo": "테니스장"
+      "labelKo": "테니스장",
+      "nameEn": "Tennis Courts",
+      "labelEn": "Tennis Courts"
     },
     {
       "faqId": "F65",
@@ -2243,7 +2294,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F65",
       "labelZh": "第一经营馆",
-      "labelKo": "제1경영관"
+      "labelKo": "제1경영관",
+      "nameEn": "Business Building 1",
+      "labelEn": "Business Building 1"
     },
     {
       "faqId": "F66",
@@ -2284,8 +2337,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/ko/4311/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：官网生活馆设施页所列食堂工作日供餐：早餐07:00–08:30，午餐10:00–13:00，晚餐16:30–18:00；周末、节假日不适用。以最新食堂通知为准。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 생활관 시설안내 기준 평일 식당 배식: 조식 07:00–08:30, 중식 10:00–13:00, 석식 16:30–18:00. 주말·공휴일 제외, 최신 공지 확인 필요.",
+      "hoursZh": "韩国时间（KST）：官网生活馆设施页所列食堂工作日供餐：早餐08:00–09:30，午餐11:00–14:00，晚餐17:30–19:00；周末、节假日不适用。以最新食堂通知为准。",
+      "hoursKo": "한국 시간(KST): 생활관 시설안내 기준 평일 식당 배식: 조식 08:00–09:30, 중식 11:00–14:00, 석식 17:30–19:00. 주말·공휴일 제외, 최신 공지 확인 필요.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -2350,7 +2403,10 @@
       "verificationLevel": "official-detailed",
       "entryId": "F66",
       "labelZh": "汉马馆",
-      "labelKo": "한마관"
+      "labelKo": "한마관",
+      "nameEn": "Hanma Hall",
+      "labelEn": "Hanma Hall",
+      "hoursEn": "Korea time (KST): dormitory cafeteria meals on weekdays (per the dormitory facility page): breakfast 08:00–09:30, lunch 11:00–14:00, dinner 17:30–19:00. Not on weekends or holidays; check the latest cafeteria notice."
     },
     {
       "faqId": "F67",
@@ -2388,7 +2444,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F67",
       "labelZh": "山腹道路入口",
-      "labelKo": "산복도로 진입로"
+      "labelKo": "산복도로 진입로",
+      "nameEn": "Sanbok Road Entrance",
+      "labelEn": "Sanbok Road Entrance"
     },
     {
       "faqId": "F68",
@@ -2426,7 +2484,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F68",
       "labelZh": "西门（IC）",
-      "labelKo": "서문(IC)"
+      "labelKo": "서문(IC)",
+      "nameEn": "West Gate (IC)",
+      "labelEn": "West Gate (IC)"
     },
     {
       "faqId": "F69",
@@ -2466,8 +2526,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/museum/4178/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：博物馆：学期中周一至周五09:00–16:00；假期周一至周五09:00–14:00；周末及节假日休馆，团体例外须预约确认。免费参观。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 박물관은 학기 중 월~금 09:00–16:00, 방학 중 월~금 09:00–14:00. 토·일·공휴일 휴관, 단체 예외는 사전 확인. 관람료 무료.",
+      "hoursZh": "韩国时间（KST）：博物馆：学期中周一至周五10:00–17:00；假期周一至周五10:00–15:00；周末及节假日休馆，团体例外须预约确认。免费参观。",
+      "hoursKo": "한국 시간(KST): 박물관은 학기 중 월~금 10:00–17:00, 방학 중 월~금 10:00–15:00. 토·일·공휴일 휴관, 단체 예외는 사전 확인. 관람료 무료.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -2555,7 +2615,10 @@
       "verificationLevel": "official-detailed",
       "entryId": "F69",
       "labelZh": "汉马未来馆",
-      "labelKo": "한마미래관"
+      "labelKo": "한마미래관",
+      "nameEn": "Hanma Future Hall",
+      "labelEn": "Hanma Future Hall",
+      "hoursEn": "Korea time (KST): Museum open Mon–Fri 10:00–17:00 during semesters and Mon–Fri 10:00–15:00 during vacations. Closed weekends and holidays; group visits by prior arrangement. Free admission."
     },
     {
       "faqId": "",
@@ -2594,8 +2657,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/museum/4178/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：博物馆：学期中周一至周五09:00–16:00；假期周一至周五09:00–14:00；周末及节假日休馆，团体例外须预约确认。免费参观。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 박물관은 학기 중 월~금 09:00–16:00, 방학 중 월~금 09:00–14:00. 토·일·공휴일 휴관, 단체 예외는 사전 확인. 관람료 무료.",
+      "hoursZh": "韩国时间（KST）：博物馆：学期中周一至周五10:00–17:00；假期周一至周五10:00–15:00；周末及节假日休馆，团体例外须预约确认。免费参观。",
+      "hoursKo": "한국 시간(KST): 박물관은 학기 중 월~금 10:00–17:00, 방학 중 월~금 10:00–15:00. 토·일·공휴일 휴관, 단체 예외는 사전 확인. 관람료 무료.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -2683,7 +2746,10 @@
       "verificationLevel": "official-detailed",
       "hostBuildingZh": "汉马未来馆",
       "hostBuildingKo": "한마미래관",
-      "mapNumberRefersTo": "host-building"
+      "mapNumberRefersTo": "host-building",
+      "nameEn": "Kyungnam University Museum",
+      "labelEn": "Kyungnam University Museum",
+      "hoursEn": "Korea time (KST): Museum open Mon–Fri 10:00–17:00 during semesters and Mon–Fri 10:00–15:00 during vacations. Closed weekends and holidays; group visits by prior arrangement. Free admission."
     },
     {
       "faqId": "F70",
@@ -2754,7 +2820,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F70",
       "labelZh": "体育馆",
-      "labelKo": "체육관"
+      "labelKo": "체육관",
+      "nameEn": "Gymnasium",
+      "labelEn": "Gymnasium"
     },
     {
       "faqId": "F71",
@@ -2794,8 +2862,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/ko/6347/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：官网公共设施说明：自习室24小时开放；学习咖啡区、休息室、熨烫室04:00–22:40。仅为生活馆设施使用规则，不代表对校外访客开放。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 공식 공용시설 안내: 독서실 24시간, 스터디 카페·휴게실·다림방 04:00–22:40. 생활관 이용규칙이며 외부 방문자 개방을 뜻하지 않음.",
+      "hoursZh": "韩国时间（KST）：官网公共设施说明：自习室24小时开放；学习咖啡区、休息室、熨烫室05:00–23:40。仅为生活馆设施使用规则，不代表对校外访客开放。",
+      "hoursKo": "한국 시간(KST): 공식 공용시설 안내: 독서실 24시간, 스터디 카페·휴게실·다림방 05:00–23:40. 생활관 이용규칙이며 외부 방문자 개방을 뜻하지 않음.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -2856,7 +2924,10 @@
       "verificationLevel": "official-detailed",
       "entryId": "F71",
       "labelZh": "第一汉马生活馆",
-      "labelKo": "제1한마생활관"
+      "labelKo": "제1한마생활관",
+      "nameEn": "Hanma Dormitory 1",
+      "labelEn": "Hanma Dormitory 1",
+      "hoursEn": "Korea time (KST): official shared facilities: study room 24 hours; study café, lounge and ironing room 05:00–23:40. These are dormitory rules and do not mean the facilities are open to visitors."
     },
     {
       "faqId": "F72",
@@ -2896,8 +2967,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/ko/6347/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：官网公共设施说明：自习室24小时开放；学习咖啡区、休息室、熨烫室04:00–22:40。仅为生活馆设施使用规则，不代表对校外访客开放。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 공식 공용시설 안내: 독서실 24시간, 스터디 카페·휴게실·다림방 04:00–22:40. 생활관 이용규칙이며 외부 방문자 개방을 뜻하지 않음.",
+      "hoursZh": "韩国时间（KST）：官网公共设施说明：自习室24小时开放；学习咖啡区、休息室、熨烫室05:00–23:40。仅为生活馆设施使用规则，不代表对校外访客开放。",
+      "hoursKo": "한국 시간(KST): 공식 공용시설 안내: 독서실 24시간, 스터디 카페·휴게실·다림방 05:00–23:40. 생활관 이용규칙이며 외부 방문자 개방을 뜻하지 않음.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -3018,7 +3089,10 @@
       "verificationLevel": "official-detailed",
       "entryId": "F72",
       "labelZh": "第二汉马生活馆",
-      "labelKo": "제2한마생활관"
+      "labelKo": "제2한마생활관",
+      "nameEn": "Hanma Dormitory 2",
+      "labelEn": "Hanma Dormitory 2",
+      "hoursEn": "Korea time (KST): official shared facilities: study room 24 hours; study café, lounge and ironing room 05:00–23:40. These are dormitory rules and do not mean the facilities are open to visitors."
     },
     {
       "faqId": "F73",
@@ -3056,8 +3130,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/ko/6347/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：官网公共设施说明：自习室24小时开放；学习咖啡区、休息室、熨烫室04:00–22:40。仅为生活馆设施使用规则，不代表对校外访客开放。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 공식 공용시설 안내: 독서실 24시간, 스터디 카페·휴게실·다림방 04:00–22:40. 생활관 이용규칙이며 외부 방문자 개방을 뜻하지 않음.",
+      "hoursZh": "韩国时间（KST）：官网公共设施说明：自习室24小时开放；学习咖啡区、休息室、熨烫室05:00–23:40。仅为生活馆设施使用规则，不代表对校外访客开放。",
+      "hoursKo": "한국 시간(KST): 공식 공용시설 안내: 독서실 24시간, 스터디 카페·휴게실·다림방 05:00–23:40. 생활관 이용규칙이며 외부 방문자 개방을 뜻하지 않음.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -3163,7 +3237,10 @@
       "verificationLevel": "official-detailed",
       "entryId": "F73",
       "labelZh": "第三汉马生活馆",
-      "labelKo": "제3한마생활관"
+      "labelKo": "제3한마생활관",
+      "nameEn": "Hanma Dormitory 3",
+      "labelEn": "Hanma Dormitory 3",
+      "hoursEn": "Korea time (KST): official shared facilities: study room 24 hours; study café, lounge and ironing room 05:00–23:40. These are dormitory rules and do not mean the facilities are open to visitors."
     },
     {
       "faqId": "F74",
@@ -3203,8 +3280,8 @@
           "sourceUrl": "https://www.kyungnam.ac.kr/spo/5560/subview.do"
         }
       ],
-      "hoursZh": "上海时间（UTC+8；已由韩国当地时间减1小时）：生活馆官网所列文武馆健身设施：工作日07:00–21:00，须携带馆生证；不代表整栋开放时间。",
-      "hoursKo": "상하이 시간(UTC+8, 한국 현지 시각보다 1시간 이전): 생활관 안내의 문무관 헬스장: 평일 07:00–21:00, 관생증 지참. 건물 전체 운영시간 아님.",
+      "hoursZh": "韩国时间（KST）：生活馆官网所列文武馆健身设施：工作日08:00–22:00，须携带馆生证；不代表整栋开放时间。",
+      "hoursKo": "한국 시간(KST): 생활관 안내의 문무관 헬스장: 평일 08:00–22:00, 관생증 지참. 건물 전체 운영시간 아님.",
       "officialUrls": [
         {
           "labelZh": "2026年官方校园地图",
@@ -3246,7 +3323,10 @@
       "verificationLevel": "official-detailed",
       "entryId": "F74",
       "labelZh": "文武馆",
-      "labelKo": "문무관"
+      "labelKo": "문무관",
+      "nameEn": "Munmu Hall",
+      "labelEn": "Munmu Hall",
+      "hoursEn": "Korea time (KST): Munmu Hall gym (per the dormitory guide): weekdays 08:00–22:00, bring your dormitory ID. Not the opening hours of the whole building."
     },
     {
       "faqId": "F75",
@@ -3284,7 +3364,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F75",
       "labelZh": "北门",
-      "labelKo": "북문"
+      "labelKo": "북문",
+      "nameEn": "North Gate",
+      "labelEn": "North Gate"
     },
     {
       "faqId": "F76",
@@ -3372,7 +3454,9 @@
       "floorVerifiedByOfficialPage": true,
       "entryId": "F76",
       "labelZh": "设计馆",
-      "labelKo": "디자인관"
+      "labelKo": "디자인관",
+      "nameEn": "Design Hall",
+      "labelEn": "Design Hall"
     },
     {
       "faqId": "F77",
@@ -3410,7 +3494,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F77",
       "labelZh": "花影运动场",
-      "labelKo": "화영운동장"
+      "labelKo": "화영운동장",
+      "nameEn": "Hwayeong Sports Field",
+      "labelEn": "Hwayeong Sports Field"
     },
     {
       "faqId": "F78",
@@ -3448,7 +3534,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F78",
       "labelZh": "雕塑室A",
-      "labelKo": "조소실A"
+      "labelKo": "조소실A",
+      "nameEn": "Sculpture Studio A",
+      "labelEn": "Sculpture Studio A"
     },
     {
       "faqId": "F79",
@@ -3486,7 +3574,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F79",
       "labelZh": "雕塑室B",
-      "labelKo": "조소실B"
+      "labelKo": "조소실B",
+      "nameEn": "Sculpture Studio B",
+      "labelEn": "Sculpture Studio B"
     },
     {
       "faqId": "F80",
@@ -3524,7 +3614,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F80",
       "labelZh": "艺术馆",
-      "labelKo": "예술관"
+      "labelKo": "예술관",
+      "nameEn": "Art Hall",
+      "labelEn": "Art Hall"
     },
     {
       "faqId": "F81",
@@ -3562,7 +3654,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F81",
       "labelZh": "考试院",
-      "labelKo": "고시원"
+      "labelKo": "고시원",
+      "nameEn": "Gosiwon (Study Residence)",
+      "labelEn": "Gosiwon (Study Residence)"
     },
     {
       "faqId": "F82",
@@ -3708,7 +3802,9 @@
       "verificationLevel": "official-detailed",
       "entryId": "F82",
       "labelZh": "终身教育馆",
-      "labelKo": "평생교육관"
+      "labelKo": "평생교육관",
+      "nameEn": "Lifelong Education Hall",
+      "labelEn": "Lifelong Education Hall"
     },
     {
       "faqId": "F83",
@@ -3718,7 +3814,10 @@
       "osmBuildingIds": [],
       "schematicBuildingId": "changjo-43",
       "spatialStatus": "schematic-mapped",
-      "positionXZ": [-17.06, -66.01],
+      "positionXZ": [
+        -17.06,
+        -66.01
+      ],
       "positionBasis": "official campus-tour Kakao marker for 창조관 (selArtcl=48), not an OSM centroid",
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
@@ -4001,7 +4100,9 @@
       "floorVerifiedByOfficialPage": true,
       "entryId": "F83",
       "labelZh": "创造馆",
-      "labelKo": "창조관"
+      "labelKo": "창조관",
+      "nameEn": "Changjo Hall",
+      "labelEn": "Changjo Hall"
     },
     {
       "faqId": "F84",
@@ -4039,7 +4140,9 @@
       "verificationLevel": "official-map-only",
       "entryId": "F84",
       "labelZh": "南门",
-      "labelKo": "남문"
+      "labelKo": "남문",
+      "nameEn": "South Gate",
+      "labelEn": "South Gate"
     },
     {
       "faqId": "F85",
@@ -4133,7 +4236,9 @@
       "floorVerificationUrl": "https://www.kyungnam.ac.kr/ko/6382/subview.do",
       "entryId": "F85",
       "labelZh": "留学生服务中心",
-      "labelKo": "유학생서비스센터"
+      "labelKo": "유학생서비스센터",
+      "nameEn": "International Student Service Center",
+      "labelEn": "International Student Service Center"
     },
     {
       "faqId": "F86",
@@ -4143,7 +4248,10 @@
       "osmBuildingIds": [],
       "schematicBuildingId": "changjo-43",
       "spatialStatus": "schematic-mapped",
-      "positionXZ": [-17.06, -66.01],
+      "positionXZ": [
+        -17.06,
+        -66.01
+      ],
       "positionBasis": "hosted on 창조관 1F; roof pin is the official campus-tour Kakao marker, not an OSM centroid",
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
@@ -4228,7 +4336,9 @@
       "floorVerificationUrl": "https://www.kyungnam.ac.kr/ko/6382/subview.do",
       "entryId": "F86",
       "labelZh": "国际处",
-      "labelKo": "국제처"
+      "labelKo": "국제처",
+      "nameEn": "Office of International Affairs",
+      "labelEn": "Office of International Affairs"
     },
     {
       "faqId": "",
@@ -4320,7 +4430,9 @@
       "verificationLevel": "official-detailed",
       "dataCautionsZh": [
         "研究所页面同时沿用健康保健学院行政室旧地址表述；学院自己的现行位置页另列保健医疗馆4层。本条不声称学院行政室仍在产学合作馆。"
-      ]
+      ],
+      "nameEn": "Industry-Academia Cooperation Hall",
+      "labelEn": "Industry-Academia Cooperation Hall"
     },
     {
       "faqId": "",
@@ -4349,7 +4461,9 @@
       "floorGuideStatus": "not-published-online",
       "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
       "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
-      "verificationLevel": "unresolved-osm-name"
+      "verificationLevel": "unresolved-osm-name",
+      "nameEn": "Human Ecology Hall",
+      "labelEn": "Human Ecology Hall"
     },
     {
       "faqId": "",
@@ -4382,7 +4496,9 @@
       "floorGuideStatus": "not-published-online",
       "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
       "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
-      "verificationLevel": "unresolved-osm-name"
+      "verificationLevel": "unresolved-osm-name",
+      "nameEn": "Kyungnam Bank",
+      "labelEn": "Kyungnam Bank"
     },
     {
       "faqId": "",
@@ -4411,7 +4527,9 @@
       "floorGuideStatus": "not-published-online",
       "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
       "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
-      "verificationLevel": "unresolved-osm-name"
+      "verificationLevel": "unresolved-osm-name",
+      "nameEn": "Business & Commerce Hall 2",
+      "labelEn": "Business & Commerce Hall 2"
     }
   ],
   "generalMapFaqDraft": {

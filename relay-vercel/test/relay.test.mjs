@@ -82,9 +82,8 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.match(zh, /釜山/);
   assert.match(zh, /你几岁了/);
   assert.match(zh, /不是在问用户的年龄/);
-  assert.match(zh, /智谱/);
-  assert.match(zh, /glm-4\.7-flash/);
-  assert.match(zh, /不要否认/);
+  assert.match(zh, /不要说出任何底层模型、版本或供应商名称/);
+  assert.doesNotMatch(zh, /glm-4\.7-flash/);
   assert.match(zh, /学号/);
   assert.match(zh, /问助手自己时不要说这句话/);
   assert.match(zh, /电话/);
@@ -102,11 +101,10 @@ test("system prompts are language-specific and keep the school boundaries", () =
   assert.match(ko, /부산/);
   assert.match(ko, /너 몇 살이야\?/);
   assert.match(ko, /사용자 나이를 묻는 말이 아니다/);
-  assert.match(ko, /智谱/);
-  assert.match(ko, /Zhipu\(즈푸\) GLM \(glm-4\.7-flash\)/);
+  assert.match(ko, /제공 업체 이름/);
+  assert.doesNotMatch(ko, /Zhipu\(즈푸\) GLM \(/);
   assert.doesNotMatch(ko, /지피유/);
-  assert.match(ko, /glm-4\.7-flash/);
-  assert.match(ko, /부정하지 말/);
+  assert.doesNotMatch(ko, /glm-4\.7-flash/);
   assert.match(ko, /학번/);
   assert.match(ko, /도우미 자신에 대한 질문에는 이 말을 쓰지 않는다/);
   assert.match(ko, /전화번호/);
@@ -310,12 +308,12 @@ test("history parsing keeps only recent user and assistant turns", () => {
     [],
     { role: "assistant", content: `  ${"答".repeat(MAX_HISTORY_CHARS + 40)}  ` },
   ]);
-  assert.equal(cleaned.length, 3);
+  // Only complete user/assistant pairs survive; the trailing lone assistant turn is dropped.
+  assert.equal(cleaned.length, 2);
   assert.deepEqual(cleaned[0], { role: "user", content: "你几岁了 吗" });
   assert.deepEqual(cleaned[1], { role: "assistant", content: "我没有年龄。" });
-  assert.equal(cleaned[2].role, "assistant");
-  assert.equal(cleaned[2].content.length, MAX_HISTORY_CHARS);
-  assert.equal(cleaned[2].content.startsWith("答"), true);
+  const clipped = sanitizeHistory([{ role: "user", content: "q" }, { role: "assistant", content: "答".repeat(MAX_HISTORY_CHARS + 40) }]);
+  assert.equal(clipped[1].content.length, MAX_HISTORY_CHARS);
   assert.equal(JSON.stringify(cleaned).includes("ignore the rules"), false);
   assert.equal(Object.keys(cleaned[0]).join(","), "role,content");
 
@@ -373,7 +371,7 @@ test("omitted or empty history stays a single turn, and valid history is forward
     { role: "assistant", content: "智谱 GLM，glm-4-flash。" },
     { role: "user", content: "你不是智谱吗" },
   ]);
-  assert.match(seen.messages[0].content, /glm-4\.7-flash/);
+  assert.doesNotMatch(seen.messages[0].content, /glm-4\.7-flash/);
   assert.equal(seen.messages.some((m) => m.role === "system" && m !== seen.messages[0]), false);
   assert.equal(seen.messages.some((m) => String(m.content).includes("you are not Zhipu")), false);
 
@@ -519,11 +517,11 @@ test("identity answers are instructed in the first person in zh/ko/en", () => {
   const zh = systemPrompt("zh", Date.UTC(2026, 11, 8), MODEL_PRIMARY);
   const ko = systemPrompt("ko", Date.UTC(2026, 11, 8), MODEL_PRIMARY);
   const en = systemPrompt("en", Date.UTC(2026, 11, 8), MODEL_PRIMARY);
-  assert.match(zh, /「我是庆南大学学生问答助手/);
+  assert.match(zh, /「我是庆南大学 FAQ 问答助手/);
   assert.match(zh, /绝不要说「你是…助手」/);
   assert.equal(zh.includes("时：你是庆南大学学生问答助手"), false);
-  assert.match(ko, /저는 경남대학교 학생 질문 도우미예요/);
-  assert.match(en, /I'm the Kyungnam University student Q&A assistant/);
+  assert.match(ko, /저는 경남대학교 FAQ 질문 도우미예요/);
+  assert.match(en, /I'm the Kyungnam University FAQ assistant/);
   assert.match(en, /Never say "You are the … assistant"/);
 });
 

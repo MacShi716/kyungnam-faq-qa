@@ -237,9 +237,10 @@ export function etaMinutes(distanceM) {
 }
 
 export function navLabel(distanceM, lang) {
-  if (distanceM <= ARRIVE_RADIUS_M) return lang === "ko" ? "도착" : "已到达";
+  if (distanceM <= ARRIVE_RADIUS_M) return lang === "en" ? "Arrived" : lang === "ko" ? "도착" : "已到达";
   const meters = Math.round(distanceM);
   const mins = etaMinutes(distanceM);
+  if (lang === "en") return `${meters} m · about ${mins} min`;
   if (lang === "ko") return `${meters} m · 약 ${mins}분`;
   return `${meters} 米 · 约 ${mins} 分钟`;
 }

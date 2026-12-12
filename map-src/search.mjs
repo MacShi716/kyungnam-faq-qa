@@ -7,6 +7,9 @@ export function entrySearchBlob(entry) {
   };
   push(entry.nameZh);
   push(entry.nameKo);
+  push(entry.nameEn);
+  push(entry.labelEn);
+  push(entry.hoursEn);
   push(entry.labelZh);
   push(entry.labelKo);
   push(entry.faqId);
@@ -40,4 +43,12 @@ export function blobMatchesQuery(blob, query) {
   if (blob.includes(q)) return true;
   if (q.includes("打印") && (blob.includes("复印") || blob.includes("복사실") || blob.includes("출력"))) return true;
   return false;
+}
+
+/** True when the query names this place itself (Chinese, Korean or English name/label), not just a room inside it. */
+export function nameMatchesQuery(entry, query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return false;
+  return [entry.nameZh, entry.nameKo, entry.nameEn, entry.labelZh, entry.labelKo, entry.labelEn]
+    .some((name) => name && String(name).toLowerCase().includes(q));
 }
