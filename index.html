@@ -2082,6 +2082,12 @@ function groundUncovered(question, text, lang) {
   const names = missingTopics.map((t) => t[L]);
   const joined = L === "en" ? (names.length > 1 ? names.slice(0, -1).join(", ") + " or " + names[names.length - 1] : names[0]) : names.join(L === "ko" ? ", " : "、");
   const plain = missingTopics.length > 0 && missingTopics.every((t) => t.plain);
+  // A plain topic (e.g. nearby restaurants) gets one clear lead; leftover fragments of the model's own "not in the FAQ" line are dropped.
+  if (topics.every((t) => t.plain)) {
+    const others = kept.filter((p) => !missingLine(p)).join("").trim();
+    const lead1 = UNCOVERED_PLAIN_SENTENCE[L](topics.map((t) => t[L]).join(L === "en" ? " or " : "、"));
+    return lead1 + (others ? (L === "en" ? " " : "") + others : "");
+  }
   const lead = names.length ? (plain ? UNCOVERED_PLAIN_SENTENCE : UNCOVERED_SENTENCE)[L](joined) : "";
   const rest = kept.join("").trim();
   return lead + (rest ? (L === "en" ? " " : "") + rest : "");
@@ -2090,9 +2096,9 @@ function groundUncovered(question, text, lang) {
    city bus lines are (F11). Never let the shuttle note deny the bus lines; add them if the answer left them out. */
 const BUS_ASKED = /(公交|公车|巴士|市区|市内|시내|버스\s*(몇|번|노선|타)|몇\s*번\s*버스|\bcity\s+bus|\bbus(es)?\s+(to|route|line|number)|downtown|\bwhich\s+bus)/i;
 const BUS_DENIAL = {
-  zh: /[^。！？\n]*(没有|未|不)(提供|收录|提到|介绍|说明)?[^。！？\n]{0,12}(公交|巴士|线路)[^。！？\n]*[。！？]?/g,
-  ko: /[^.!?\n]*(시내\s*버스|버스\s*노선|노선)[^.!?\n]{0,20}(없|않)[^.!?\n]*[.!?]?/g,
-  en: /[^.!?\n]*\b(no|not|doesn['’]t|does not)\b[^.!?\n]{0,40}\b(city\s+)?bus(es)?\s+(routes?|lines?|information)[^.!?\n]*[.!?]?/gi,
+  zh: /[^。！？\n]*((没有|未|不)(提供|收录|提到|介绍|说明|列出)?[^。！？\n]{0,12}(公交|巴士|线路)|(公交|巴士|线路)[^。！？\n]{0,16}(没有|未)(提到|收录|说明|列出|写明))[^。！？\n]*[。！？]?/g,
+  ko: /[^.!?\n]*((시내\s*)?버스|노선)[^.!?\n]{0,24}(없|않|나와\s*있지)[^.!?\n]*[.!?]?/g,
+  en: /[^.!?\n]*(\b(no|not|doesn['’]t|does not)\b[^.!?\n]{0,40}\bbus(es)?\b|\bbus(es)?\b[^.!?\n]{0,50}\b(not\s+(specified|mentioned|listed|covered|included)|no\s+information|doesn['’]t\s+(say|list|mention)|does\s+not\s+(say|list|mention)))[^.!?\n]*[.!?]?/gi,
 };
 const BUS_LEAD = { zh: "站内已收录的公交信息：", ko: "사이트에 수록된 버스 정보: ", en: "Bus lines listed on this site: " };
 function busSentenceFor(lang) {

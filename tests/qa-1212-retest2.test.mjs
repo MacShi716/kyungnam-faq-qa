@@ -61,6 +61,14 @@ test("5: shuttle + city bus: shuttle not in FAQ, Masan Station bus lines kept or
   assert.match(out, /校车/);
   const ko = api.groundAiAnswer("셔틀버스 있어요? 시내는 몇 번 버스 타요?", "공식 FAQ에는 셔틀버스 정보가 없습니다.", "ko");
   assert.match(ko, /마산역/);
+  const en = api.groundAiAnswer("Is there a campus shuttle? Which bus goes downtown?", "The official FAQ does not mention a campus shuttle. The buses that go downtown are not specified in the FAQ.", "en");
+  assert.ok(!/not specified/.test(en), en);
+  assert.match(en, /Masan Station|마산역/);
+  const zh2 = api.groundAiAnswer("有没有校车？去市区坐几路公交？", "官方 FAQ 没有提到校车。去市区的公交线路 FAQ 没有写明。", "zh");
+  assert.ok(!/没有写明/.test(zh2), zh2);
+  assert.match(zh2, /马山站/);
+  const r2 = api.groundAiAnswer("学校附近有什么好吃的餐厅推荐？", "关于学校附近好吃的餐厅\n具体推荐，官方 FAQ 里没有提到。", "zh");
+  assert.ok(/^官方 FAQ 没有收录学校附近餐厅/.test(r2) && !/具体推荐，/.test(r2), r2);
   assert.equal(api.groundShuttleBus("有没有校车？", "官方 FAQ 没有收录校车的信息。", "zh"), "官方 FAQ 没有收录校车的信息。");
   const fn = html.slice(html.indexOf("function buildReply"), html.indexOf("function submitAskAi"));
   assert.match(fn, /contextFaqs\.unshift\(\{ id: "F11"/);

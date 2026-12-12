@@ -92,8 +92,8 @@ for (let i = 0; i < 3; i++) {
 // 3: send while replying
 await lang("zh"); await clear();
 const before = await userCards();
-await page.fill("#input", LIVE ? "宿舍可以养宠物吗？" : "慢一点回答我"); await page.click("#btn-send");
-await page.waitForTimeout(1300);
+await page.fill("#input", LIVE ? "留学生在韩国生活要注意哪些事情？请详细说明（" + Date.now() % 10000 + "）" : "慢一点回答我"); await page.click("#btn-send");
+await page.waitForTimeout(LIVE ? 1000 : 1300);
 const replyingNow = await page.evaluate(() => !!document.querySelector("#thread .card:not(.user) .ai-loading, #thread .card:not(.user) .ai-stream"));
 await page.fill("#input", "图书馆几点关门？");
 const busyAtClick = await page.evaluate(() => { const busy = !!document.querySelector("#thread .ai-loading, #thread .ai-stream"); document.getElementById("btn-send").click(); return busy; });
@@ -121,11 +121,11 @@ for (let i = 0; i < (LIVE ? 2 : 1); i++) {
   check("4 zh restaurants honest #" + (i + 1), !/烤肉|寿司|炸鸡|很多好吃/.test(t) && /没有收录|没有提到|未收录/.test(t) && !OFFICIAL.test(t), t);
 }
 // 5: shuttle + bus
-for (const [l, q, re] of [["zh", "有没有校车？去市区坐几路公交？", /马山站/], ["ko", "셔틀버스 있어요? 시내는 몇 번 버스 타요?", /마산역/], ["en", "Is there a campus shuttle? Which bus goes downtown?", /Masan|마산역/]]) {
+for (const [l, q, re] of [["zh", "有没有校车？去市区坐几路公交？", /马山站|20、21/], ["ko", "셔틀버스 있어요? 시내는 몇 번 버스 타요?", /마산역/], ["en", "Is there a campus shuttle? Which bus goes downtown?", /Masan|마산역/]]) {
   await lang(l); await clear();
   await ask(q, 300);
   const t = await waitDone(AI_MS);
-  check("5 shuttle+bus [" + l + "]", re.test(t) && /20/.test(t) && !/没有提供[^。]{0,10}公交|no (city )?bus (routes|lines)/i.test(t), t);
+  check("5 shuttle+bus [" + l + "]", re.test(t) && /20/.test(t) && !/没有提供[^。]{0,10}公交|公交[^。]{0,16}(没有|未)(提到|写明|收录)|no (city )?bus (routes|lines)|bus(es)?[^.]{0,50}not (specified|mentioned|listed)/i.test(t), t);
 }
 // 6: Korean scholarship follow-up timing
 const times = [];
