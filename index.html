@@ -1680,6 +1680,21 @@ html[data-theme="dark"] .toast { background: #F4F4F5; color: #18181B; border-col
   .examples button:active, .chips button:active, .guess-item:active,
   .composer button.send:active, .copy-btn:active { transform: none !important; }
 }
+/* QA 2026-12-12 feedback: local-data summary + input hover/focus */
+.local-data summary{border-radius:8px;padding:0 8px;margin:0 -8px;transition:background-color .15s var(--ease),transform .1s var(--ease)}
+.local-data summary:hover{background:rgba(154,91,22,.1)}
+.local-data summary:active{background:rgba(154,91,22,.18);transform:scale(.99)}
+.local-data summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+html[data-theme="dark"] .local-data summary:hover{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .local-data summary:active{background:rgba(255,255,255,.14)}
+.prompt-bar:hover:not(:focus-within){border-color:rgba(24,24,27,.32)}
+html[data-theme="dark"] .prompt-bar:hover:not(:focus-within){border-color:rgba(255,255,255,.32)}
+.prompt-bar:focus-within:hover{border-color:rgba(24,24,27,.6)}
+html[data-theme="dark"] .prompt-bar:focus-within:hover{border-color:rgba(255,255,255,.7)}
+.composer textarea:hover{cursor:text}
+.composer textarea:focus-visible{outline:none;caret-color:var(--brand)}
+@media (prefers-reduced-motion: reduce){.local-data summary{transition:none}.local-data summary:active{transform:none}}
+
   </style>
 
 
