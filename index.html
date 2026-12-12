@@ -1637,11 +1637,55 @@ html[data-theme="dark"] .lang-thumb {
   #thread > .card:has(> .examples) > .examples { min-width: 0; }
   #thread > .card:has(> .examples) > .examples { margin-top: 0; }
 }
+/* Interaction feedback: breathing busy state, toast, chip press, reduced motion. */
+.ai-breath {
+  position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none;
+  border: 1px solid var(--rim); opacity: .15;
+  box-shadow: 0 0 14px var(--glass-halo);
+  animation: aiBreathe 2.6s ease-in-out infinite;
+}
+@keyframes aiBreathe { 0%, 100% { opacity: .12; } 50% { opacity: .7; } }
+.composer button.send.busy { animation: sendBreathe 1.8s ease-in-out infinite; }
+@keyframes sendBreathe { 0%, 100% { opacity: .45; } 50% { opacity: .72; } }
+.toast {
+  position: fixed; left: 50%; bottom: 96px; z-index: 60;
+  max-width: min(92vw, 420px); box-sizing: border-box;
+  padding: 10px 16px; border-radius: 999px;
+  font-size: 0.9rem; font-weight: 600; line-height: 1.35; text-align: center;
+  background: #27272A; color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.toast:empty { display: none; }
+html[data-theme="dark"] .toast { background: #F4F4F5; color: #18181B; border-color: rgba(0, 0, 0, 0.2); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.on-map { bottom: auto; top: calc(56px + env(safe-area-inset-top)); }
+.examples button, .chips button, .guess-item, .composer button.send, .copy-btn {
+  transition: border-color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease), transform .16s var(--ease), opacity .2s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .examples button:hover, .chips button:hover, .guess-item:hover { transform: translateY(-1px); }
+}
+.examples button:active, .chips button:active, .guess-item:active, .composer button.send:active:not(.busy), .copy-btn:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .ai-breath { animation: none !important; opacity: .45; }
+  .composer button.send.busy { animation: none !important; }
+  .toast, .toast.show { transition: none !important; transform: translate(-50%, 0) !important; }
+  .examples button, .chips button, .guess-item, .composer button.send, .copy-btn { transition: none !important; }
+  .examples button:hover, .chips button:hover, .guess-item:hover,
+  .examples button:active, .chips button:active, .guess-item:active,
+  .composer button.send:active, .copy-btn:active { transform: none !important; }
+}
   </style>
 
 
 </head>
 <body data-chat-state="empty">
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <div class="fx" aria-hidden="true">
     <canvas id="aurora"></canvas>
   </div>
@@ -3093,6 +3137,7 @@ function suggestedFaqs(query, lang, limit) {
           lang: uiLang,
           theme: themeMode(),
           faqId: faqId || "",
+          onLocate(names) { if (names) showToast("locate", names[uiLang] || names.ko || names.zh || names.en || ""); },
           onOpenFaq(id) {
             const faq = FAQ_DATA.find((item) => item.id === id);
             if (faq) submitAsk(questionOf(faq, uiLang));
@@ -3114,8 +3159,45 @@ function suggestedFaqs(query, lang, limit) {
   const askedFaqIds = new Set();
   const expandedAnswers = new Set();
   let skipEnter = false;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reduceMotion = reduceMotionQuery.matches;
+  if (reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener("change", () => { reduceMotion = reduceMotionQuery.matches; });
   const $ = (id) => document.getElementById(id);
+
+  /* Interaction feedback: one toast element, replaced in place (never stacked); only user actions call showToast. */
+  const TOAST_TEXT = {
+    zh: { copied: "已复制回答", lang: "已切换为中文", dark: "已切换深色模式", light: "已切换浅色模式", locate: "已定位到 {name}" },
+    ko: { copied: "답변을 복사했습니다", lang: "한국어로 전환했습니다", dark: "다크 모드로 전환했습니다", light: "라이트 모드로 전환했습니다", locate: "{name} 위치로 이동했습니다" },
+    en: { copied: "Answer copied", lang: "Switched to English", dark: "Switched to dark mode", light: "Switched to light mode", locate: "Located {name}" },
+  };
+  let toastTimer = 0;
+  let toastClearTimer = 0;
+  function motionBehavior() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; }
+  function showToast(kind, name) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    const dict = TOAST_TEXT[uiLang] || TOAST_TEXT.zh;
+    const msg = kind === "locate" ? String(dict.locate).replace("{name}", name || "") : dict[kind];
+    if (!msg) return;
+    clearTimeout(toastTimer);
+    clearTimeout(toastClearTimer);
+    const onMap = !!document.querySelector(".map-modal");
+    el.classList.toggle("on-map", onMap);
+    const dock = document.querySelector(".dock");
+    el.style.bottom = !onMap && dock ? Math.max(12, Math.round(window.innerHeight - dock.getBoundingClientRect().top + 10)) + "px" : "";
+    el.textContent = msg;
+    el.classList.add("show");
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+      toastClearTimer = setTimeout(() => { if (!el.classList.contains("show")) el.textContent = ""; }, 260);
+    }, 2200);
+  }
+  function aiBreath() {
+    const b = document.createElement("span");
+    b.className = "ai-breath";
+    b.setAttribute("aria-hidden", "true");
+    return b;
+  }
   function t(key, vars) {
     let s = I18N[uiLang][key] || key;
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll("{" + k + "}", v);
@@ -3339,8 +3421,9 @@ function suggestedFaqs(query, lang, limit) {
       scroller.scrollTop += grew;
     }
   }
-  function scrollToEnd() {
+  function scrollToEnd(smooth) {
     const scroller = document.scrollingElement || document.documentElement;
+    if (smooth) { window.scrollTo({ top: scroller.scrollHeight, behavior: motionBehavior() }); return; }
     scroller.scrollTop = scroller.scrollHeight;
   }
   function renderGuess() {
@@ -3394,7 +3477,7 @@ function suggestedFaqs(query, lang, limit) {
   function scrollToFaqEntry(id) {
     const el = document.getElementById("faq-entry-" + id);
     if (el) {
-      el.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+      el.scrollIntoView({ block: "center", behavior: motionBehavior() });
       el.classList.add("faq-highlight");
       setTimeout(() => el.classList.remove("faq-highlight"), 2400);
       return;
@@ -3541,6 +3624,7 @@ function suggestedFaqs(query, lang, limit) {
     el.classList.add("play");
   }
   function setLang(lang, persist) {
+    const prevLang = uiLang;
     uiLang = lang === "ko" || lang === "zh" || lang === "en" ? lang : "zh";
     if (persist) storageSet("faq_ui_lang", uiLang);
     document.documentElement.lang = uiLang === "ko" ? "ko" : uiLang === "en" ? "en" : "zh-CN";
@@ -3573,6 +3657,7 @@ function suggestedFaqs(query, lang, limit) {
     skipEnter = false;
     renderGuess();
     startPlaceholders();
+    if (persist && uiLang !== prevLang) showToast("lang");
   }
   function generateText(container, raw, asHtml) {
     if (asHtml || reduceMotion || raw.length > 240) {
@@ -3650,7 +3735,7 @@ function suggestedFaqs(query, lang, limit) {
     syncPlaceholder();
     render();
     renderGuess();
-    scrollToEnd();
+    scrollToEnd(true);
   }
   function scopeReply(text) {
     if (!isOutOfScope(text)) return null;
@@ -3772,7 +3857,7 @@ function suggestedFaqs(query, lang, limit) {
       syncPlaceholder();
       render();
       renderGuess();
-      scrollToEnd();
+      scrollToEnd(true);
       return;
     }
     const contextFaqs = (isSmallTalk(text) || isUncoveredExistence(text)) ? [] : faqContextPayload(text, 5, relayLangFor(text));
@@ -3791,7 +3876,7 @@ function suggestedFaqs(query, lang, limit) {
     syncPlaceholder();
     render();
     renderGuess();
-    scrollToEnd();
+    scrollToEnd(true);
   }
   function clipHistoryText(text) {
     if (typeof text !== "string") return "";
@@ -3907,7 +3992,7 @@ function suggestedFaqs(query, lang, limit) {
       skipEnter = true;
       render();
       renderGuess();
-      scrollToEnd();
+      scrollToEnd(true);
       skipEnter = false;
     }
     function paint(text) {
@@ -4150,6 +4235,7 @@ function suggestedFaqs(query, lang, limit) {
     const finish = (ok) => {
       if (!ok) return;
       paintCopyButton(btn, true);
+      showToast("copied");
       clearTimeout(copyTimer);
       copyTimer = setTimeout(() => { if (btn.isConnected) paintCopyButton(btn, false); }, 1500);
     };
@@ -4409,7 +4495,7 @@ function suggestedFaqs(query, lang, limit) {
             live.className = "ai-stream";
             live.textContent = rec.partial;
             rec.streamEl = live;
-            card.append(badge, live);
+            card.append(badge, live, aiBreath());
             root.appendChild(card);
             return;
           }
@@ -4425,6 +4511,7 @@ function suggestedFaqs(query, lang, limit) {
           card.appendChild(loading);
           appendPreview(card, item);
           appendPicks(card, item);
+          card.appendChild(aiBreath());
           root.appendChild(card);
           return;
         }
@@ -4550,7 +4637,10 @@ function suggestedFaqs(query, lang, limit) {
     return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
   function posFor(mode) { return mode === "light" ? 1 : 0; }
+  let lastThemeMode = null;
   function paintTheme(mode, pos, persist) {
+    const themeChanged = lastThemeMode !== null && mode !== lastThemeMode;
+    lastThemeMode = mode;
     const root = document.documentElement;
     const sw = $("theme-switch");
     root.setAttribute("data-theme", mode);
@@ -4559,6 +4649,7 @@ function suggestedFaqs(query, lang, limit) {
     sw.setAttribute("aria-checked", mode === "light" ? "true" : "false");
     if (persist) storageSet(THEME_KEY, mode);
     if (window.CampusMap && window.CampusMap.isOpen && window.CampusMap.isOpen()) window.CampusMap.setTheme(mode);
+    if (persist && themeChanged) showToast(mode === "dark" ? "dark" : "light");
   }
   function setupLangSlider() {
     const lang = document.querySelector(".lang");
