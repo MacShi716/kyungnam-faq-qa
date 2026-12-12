@@ -69,9 +69,11 @@ test("default tint is the natural campus and the ends match cool and warm", () =
 
 test("international design building is red and unnamed outlines stay neutral", () => {
   assert.equal(buildingKind(RED_OSM_ID, true), "red");
-  assert.equal(buildingKind(1061923278, false), "neutral");
-  assert.equal(buildingKind(1062071802, false), "neutral");
-  assert.equal(buildingKind(1062063659, false), "neutral");
+  assert.equal(buildingKind(1061922824, false), "neutral");
+  assert.equal(buildingKind(1064495988, false), "neutral");
+  assert.equal(buildingKind(1061923278, true), "mapped");
+  assert.equal(buildingKind(1062071802, true), "mapped");
+  assert.equal(buildingKind(1062063659, true), "mapped");
   assert.equal(buildingKind(1062064821, true), "mapped");
   assert.equal(wallPaint(1062073167, "crimson", 1, "light").mass, 0xd45656);
   assert.equal(wallPaint(1062064821, "limestone", -1, "light").mass, materialSet(-1, "light").building);

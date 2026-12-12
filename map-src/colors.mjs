@@ -5,14 +5,10 @@ export const RED_OSM_ID = 1062073167;
 /** Schematic footprint for official 2026 map #43. Not an OSM way id. */
 export const CHANGJO_SCHEMATIC_ID = "changjo-43";
 
-/** Unnamed outlines, the pre-2008 museum outline, 생활과학관, and 제2경상관. */
+/** Outlines with no FAQ binding: two reserved unnamed/fitness outlines and one unnamed dormitory. */
 export const NEUTRAL_OSM_IDS = Object.freeze([
   1061922824,
-  1061923278,
-  1062063659,
   1062066160,
-  1062066666,
-  1062071802,
   1064495988,
 ]);
 
