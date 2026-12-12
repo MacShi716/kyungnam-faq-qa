@@ -51,7 +51,7 @@ const lastBot = () => page.locator("#thread .card:not(.user)").last().innerText(
 const userCards = () => page.locator("#thread .card.user").count();
 let lastAsk = 0;
 const ask = async (text, wait = 700) => { const gap = Date.now() - lastAsk; if (gap < 1000) await page.waitForTimeout(1000 - gap); await page.fill("#input", text); await page.click("#btn-send"); lastAsk = Date.now(); await page.waitForTimeout(wait); };
-const waitDone = async (ms) => { await page.waitForFunction(() => { const els = document.querySelectorAll("#thread .card:not(.user)"); const el = els[els.length - 1]; return el && !/正在生成|작성하는 중|writing an answer|正在重试|다시 시도하는 중|retrying/i.test(el.innerText) && el.querySelector(".badge"); }, null, { timeout: ms }).catch(() => {}); await page.waitForTimeout(300); return lastBot(); };
+const waitDone = async (ms) => { await page.waitForFunction(() => { const els = document.querySelectorAll("#thread .card:not(.user)"); const el = els[els.length - 1]; return el && !el.querySelector(".ai-stream") && !/正在生成|작성하는 중|writing an answer|正在重试|다시 시도하는 중|retrying/i.test(el.innerText) && el.querySelector(".badge"); }, null, { timeout: ms }).catch(() => {}); await page.waitForTimeout(300); return lastBot(); };
 const lang = async (l) => { await page.click("#btn-" + l); await page.waitForTimeout(250); };
 const clear = async () => { await page.click("#btn-clear"); await page.waitForTimeout(1000); };
 const OFFICIAL = /引自官方页面|공식 페이지 인용|From an official page/;

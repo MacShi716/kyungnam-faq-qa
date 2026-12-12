@@ -3771,6 +3771,9 @@ function suggestedFaqs(query, lang, limit) {
       skipEnter = false;
     }
     function paint(text) {
+      /* The live text gets the same safety pass as the final answer: no excerpt ids, no claims about uncovered topics. */
+      text = stripFaqIds(text);
+      if (uncoveredTopics(item.question).length) text = groundUncovered(item.question, text, apiLang);
       rec.partial = text;
       if (rec.streamEl && rec.streamEl.isConnected) { rec.streamEl.textContent = text; scrollToEnd(); return; }
       if (!history.includes(item)) return;
