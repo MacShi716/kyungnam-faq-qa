@@ -65,9 +65,10 @@ function promptLines(_modelLabel) {
     "- 摘录里没有提到的设施、交通方式或服务，不要判断它“有”或“没有”。不要说“学校没有游泳池”“学校附近没有地铁”这类话，只说“官方 FAQ 里没有提到……”，并建议向院系办公室或国际处确认。",
     "- 交通问题只转述摘录里写到的交通方式（例如公交线路）。用户问到摘录没写的方式（例如地铁）时，说明官方 FAQ 没有提到这种方式，不要说能不能坐，也不要估计所需时间。",
     "- 不要把没有把握的说法说成已经核实的学校规定。",
-    "- 摘录里没有的校内规定、设施或服务（例如宿舍门禁、快递收取地点、校车、学费分期），绝不能用肯定句或否定句说出具体规则、时间或地点（不要说「宿舍有门禁」「快递在行政室取」「没有校车」）；第一句先说明官方 FAQ 没有收录这项信息，再建议向学校相关部门确认。",
+    "- 摘录里没有的校内规定、设施或服务（例如宿舍门禁、快递收取地点、校车、学费分期、学校附近的餐厅或美食推荐），绝不能用肯定句或否定句说出具体规则、时间或地点（不要说「宿舍有门禁」「快递在行政室取」「没有校车」，也不要编造烤肉店、寿司店等店名）；第一句先说明官方 FAQ 没有收录这项信息，再建议向学校相关部门确认。",
+    "- 问题同时问校车和公交时，只说校车信息未收录；摘录里有的公交线路（如马山站出发的公交）要照常给出，不要说没有公交线路。",
     "- 不要在回答里写 [F17] 这类摘录编号。",
-    "- 如果用户问题后附有「这是追问」的说明，就结合上一问的主题回答，优先使用与上一问相同主题的摘录，不要被追问里的泛词（申请、条件、周末等）带到别的主题。",
+    "- 如果用户问题后附有「这是追问」的说明，就结合上一问的主题回答，优先使用与上一问相同主题的摘录，不要被追问里的泛词（申请、条件、周末等）带到别的主题；追问「怎么申请/怎么办」时，按第一条摘录说明具体步骤，不要只重复日期，也不要改答入学申请。",
   ].join("\n");
 
   const PROMPT_KO = [
@@ -95,9 +96,11 @@ function promptLines(_modelLabel) {
     "- 발췌에 나오지 않는 시설, 교통수단, 서비스가 \"있다\" 또는 \"없다\"고 판단하지 않는다. \"학교에 수영장이 없습니다\", \"학교 근처에 지하철이 없습니다\"처럼 말하지 말고, \"공식 FAQ에는 …에 대한 내용이 없습니다\"라고만 말한 뒤 학과 사무실이나 국제처에 확인하라고 안내한다.",
     "- 교통 질문은 발췌에 적힌 교통수단(예: 버스 노선)만 옮긴다. 사용자가 발췌에 없는 수단(예: 지하철)을 물으면 공식 FAQ에 그 수단에 대한 내용이 없다고 말하고, 탈 수 있는지 없는지 단정하거나 소요 시간을 추정하지 않는다.",
     "- 불확실한 답을 확인된 학교 규정처럼 말하지 않는다.",
-    "- 발췌에 없는 교내 규정·시설·서비스(예: 기숙사 통금, 택배 수령 장소, 셔틀버스, 등록금 분할 납부)는 \"통금이 있습니다\", \"택배는 행정실에서 받습니다\", \"셔틀버스는 없습니다\"처럼 긍정·부정으로 단정하지 않는다. 첫 문장에서 공식 FAQ에 그 정보가 없다고 말하고 담당 부서에 확인하라고 안내한다.",
+    "- 발췌에 없는 교내 규정·시설·서비스(예: 기숙사 통금, 택배 수령 장소, 셔틀버스, 등록금 분할 납부, 학교 주변 식당·맛집 추천)는 \"통금이 있습니다\", \"택배는 행정실에서 받습니다\", \"셔틀버스는 없습니다\"처럼 긍정·부정으로 단정하지 않는다. 첫 문장에서 공식 FAQ에 그 정보가 없다고 말하고 담당 부서에 확인하라고 안내한다.",
     "- 답변에 [F17] 같은 발췌 번호를 쓰지 않는다.",
-    "- 질문 뒤에 '추가 질문입니다'라는 설명이 있으면 앞 질문의 주제로 답하고, 같은 주제의 발췌를 우선 쓴다. 추가 질문 속 일반 단어(신청, 조건, 주말 등)에 끌려 다른 주제로 가지 않는다.",
+    "- 질문 뒤에 '추가 질문입니다'라는 설명이 있으면 앞 질문의 주제로 답하고, 같은 주제의 발췌를 우선 쓴다. 추가 질문 속 일반 단어(신청, 조건, 주말 등)에 끌려 다른 주제로 가지 않는다. '어떻게 신청해요?' 같은 추가 질문에는 첫 발췌의 절차(예: 고지서 출력, 납부 방법)를 단계별로 답하고, 기간만 반복하거나 입학 지원으로 바꾸지 않는다.",
+    "- 셔틀버스와 시내버스를 함께 물으면 셔틀버스 정보만 FAQ에 없다고 하고, 발췌에 있는 버스 노선(마산역 출발 버스 등)은 그대로 알려 준다. 버스 노선이 없다고 말하지 않는다.",
+    "- 답은 4문장 이내로 짧게 쓴다.",
   ].join("\n");
 
   const PROMPT_EN = [
@@ -125,9 +128,12 @@ function promptLines(_modelLabel) {
     "- Do not decide that a facility, transport option or service that the excerpts do not mention \"exists\" or \"does not exist\". Never say \"the school has no swimming pool\" or \"there is no subway near the school\"; say only \"The official FAQ does not mention …\" and suggest the department office or international office.",
     "- For transport questions, repeat only the transport options written in the excerpts (e.g. bus routes). If the user asks about an option the excerpts do not mention (e.g. the subway), say the official FAQ does not mention it; do not say whether it can be used and do not estimate travel time.",
     "- Do not present uncertain answers as verified school policy.",
-    "- For campus rules, facilities or services the excerpts do not mention (e.g. a dorm curfew, where to pick up packages, a campus shuttle, paying tuition in installments), never state a rule, time or place either way (do not say \"the dorm has a curfew\", \"pick up packages at the office\" or \"there is no shuttle\"). Start by saying the official FAQ has no information on it, then suggest confirming with the relevant office.",
+    "- For campus rules, facilities or services the excerpts do not mention (e.g. a dorm curfew, where to pick up packages, a campus shuttle, paying tuition in installments, restaurants or food near campus), never state a rule, time or place either way (do not say \"the dorm has a curfew\", \"pick up packages at the office\" or \"there is no shuttle\", and never invent restaurant names). Start by saying the official FAQ has no information on it, then suggest confirming with the relevant office.",
+    "- If the question asks about both a campus shuttle and city buses, say only that the shuttle is not in the FAQ; still give the bus lines the excerpts list (e.g. buses from Masan Station). Never say there are no bus lines.",
+    "- Write only English: translate every Chinese term from the excerpts or history (e.g. 校内奖学金 = on-campus scholarships, 国家奖学金 = National Scholarship); never copy Chinese characters.",
     "- Never write excerpt ids such as [F17] in the answer.",
-    "- If the question carries a note that it is a follow-up to a previous question, answer about that previous topic and prefer excerpts on the same topic; do not let generic words in the follow-up (apply, requirements, weekend) pull you to another topic.",
+    "- Call 한마생활관 / the university dormitory \"Hanma Dormitory\" every time (never Hanma Life Hall, Residence Hall or Living Hall).",
+    "- If the question carries a note that it is a follow-up to a previous question, answer about that previous topic and prefer excerpts on the same topic; do not let generic words in the follow-up (apply, requirements, weekend) pull you to another topic; when the follow-up asks how to apply or what to do, give the concrete steps from the first excerpt (e.g. print the tuition bill, then pay at the bank or by virtual account); never just repeat dates and never switch to admission applications.",
   ].join("\n");
 
   return { PROMPT_ZH, PROMPT_KO, PROMPT_EN };
@@ -189,6 +195,21 @@ const NO_EXCERPT_NOTE = {
 };
 const ANSWER_LANG_NOTE = { zh: "（请只用中文回答，不要写摘录编号。）", ko: "(한국어로만 답하고, 발췌 번호는 쓰지 마세요.)", en: "(Answer in English only; do not write excerpt ids.)" };
 /** Strip internal excerpt ids such as [F17] from an answer. */
+const EN_HAN_TERMS = [
+  [/校外奖学金及学费贷款/g, "off-campus scholarships and student loans"], [/校内奖学金/g, "on-campus scholarships"], [/校外奖学金/g, "off-campus scholarships"],
+  [/国家奖学金/g, "National Scholarship"], [/学费贷款/g, "student loans"], [/奖学金/g, "scholarships"], [/学费/g, "tuition"], [/生活馆|宿舍/g, "Hanma Dormitory"],
+  [/财务会计组/g, "Finance and Accounting Team"], [/学生信息系统/g, "student information system"], [/庆南银行/g, "Kyungnam Bank"], [/国际处/g, "Office of International Affairs"],
+];
+/** English answers: translate known Chinese terms, drop any other Chinese run, one dorm name. */
+export function cleanEnglishAnswer(text) {
+  let out = String(text || "");
+  for (const [re, rep] of EN_HAN_TERMS) out = out.replace(re, (m, off, all) => (/[A-Za-z0-9:;,]/.test(all[off - 1] || " ") ? " " : "") + rep + (/[A-Za-z0-9]/.test(all[off + m.length] || " ") ? " " : ""));
+  out = out.replace(/[\(（]\s*[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]+\s*[\)）]/g, "").replace(/[\u3400-\u9fff]+/g, "");
+  out = out.replace(/[，、]/g, ", ").replace(/[。]/g, ". ").replace(/[：]/g, ": ").replace(/[；]/g, "; ");
+  out = out.replace(/\b(?:Haneul|Hanma|Hanmaa?)\s+(?:Life|Living|Residence|Residential|Student)\s+(?:Halls?|Dormitory|Dormitories|Quarters|Center)\b/g, "Hanma Dormitory");
+  out = out.replace(/\b(?:Life|Living|Residence|Residential)\s+Halls?\b/g, "Hanma Dormitory");
+  return out.replace(/[ \t]{2,}/g, " ").replace(/ ([,.;:)])/g, "$1").replace(/,\s*,/g, ",").replace(/\(\s*\)/g, "").trim();
+}
 export function stripFaqIds(text) {
   return String(text || "").replace(/\s*[\[［【(（]\s*F\d{2,3}(?:\s*[,，、]\s*F\d{2,3})*\s*[\]］】)）]/g, "").replace(/\s+([。.，,!！?？])/g, "$1");
 }
@@ -330,7 +351,7 @@ const TRANSLATE_PROMPT = [
   "- For Korean office, building, system and form names, write the English name followed by the original in parentheses, e.g. Academic Affairs Team (학사관리팀).",
   "- Keep the sentence order and the list structure. Output only the translation, with no preface and no notes.",
   "- The output must be English: do not leave any Chinese characters untranslated, and do not glue a Chinese word onto an English word (never \"information公示\").",
-  "- Glossary: 대학알리미 = University Information Disclosure website (대학알리미); 휴 플레이스 = Hyu Place (휴 플레이스); 경남은행 = Kyungnam Bank (never Kyungsangnam-do Bank); 한마생활관 = Hanma Dormitory (never Haneul); 수시 = rolling admission; 학정시 = the Student Information System. Korean building and place names without a common English name stay in Korean, in parentheses after a short English description.",
+  "- Glossary: 대학알리미 = University Information Disclosure website (대학알리미); 휴 플레이스 = Hyu Place (휴 플레이스); 경남은행 = Kyungnam Bank (never Kyungsangnam-do Bank); 한마생활관 = Hanma Dormitory (never Hanma Life Hall, Residence Hall or Living Hall; never Haneul); 수시 = rolling admission; 학정시 = the Student Information System. Korean building and place names without a common English name stay in Korean, in parentheses after a short English description.",
   "- Place names: 월영동 = Woryeong-dong; 마산합포구 = Masan Happo-gu; 창원시 = Changwon-si; 경남 = Gyeongsangnam-do.",
 ].join("\n");
 
@@ -595,6 +616,7 @@ export function createRelay(options = {}) {
           if (!answer.trim()) { lastCode = "empty_answer"; noteFailure(model, primaryModel); continue; }
           let finalAnswer = answer.trim();
           if (!translate) finalAnswer = dedupeOfficeConfirm(stripFaqIds(finalAnswer), lang);
+          if (!translate && lang === "en") finalAnswer = cleanEnglishAnswer(finalAnswer);
           if (cacheKey) cacheSet(cacheKey, { answer: finalAnswer, model });
           send({ done: true, model });
           return;
@@ -667,6 +689,7 @@ export function createRelay(options = {}) {
       }
       if (answer.length > answerCap) answer = answer.slice(0, answerCap).trim();
       if (!translate) answer = dedupeOfficeConfirm(stripFaqIds(answer), lang);
+      if (!translate && lang === "en") answer = cleanEnglishAnswer(answer);
       if (!answer) {
         lastFailure = "empty_answer";
         noteFailure(model, primaryModel);
