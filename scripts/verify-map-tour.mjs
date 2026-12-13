@@ -57,7 +57,7 @@ for (const [lang, vp] of [["zh", { width: 1280, height: 800 }], ["ko", { width: 
     if (!(await search.isVisible().catch(() => false))) { await page.locator(".map-modal button", { hasText: /Directory|目录|목록/ }).first().click().catch(() => {}); await page.waitForTimeout(400); }
   }
   const pills = await page.evaluate(() => [...document.querySelectorAll("[data-osm-id]")].map((n) => n.dataset.osmId));
-  check(tag + ": reserved outlines have no FAQ pill", !pills.some((id) => ["1061922824", "1062066160", "1035936806"].includes(id)), pills.join(","));
+  check(tag + ": reserved outlines have no FAQ pill", !pills.some((id) => ["1064495988", "1035936806"].includes(id)), pills.join(","));
   await page.screenshot({ path: "/workspace/kyungnam-faq-map-fill-research/" + (LIVE ? "live-" : "local-") + tag + ".png" });
   check(tag + ": 0 console errors / page errors", errors.length === 0, errors.join(" | "));
   await page.close();

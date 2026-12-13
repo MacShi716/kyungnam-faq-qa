@@ -21,7 +21,7 @@ import {
   sameBuildingId,
   showsNoMesh,
 } from "./present.mjs";
-import { blobMatchesQuery, entrySearchBlob, nameMatchesQuery } from "./search.mjs";
+import { blobMatchesQuery, entrySearchBlob, nameMatchesQuery, timetableCodeMatches } from "./search.mjs";
 import {
   applyAtmosphereTheme,
   buildCampusLayers,
@@ -152,6 +152,7 @@ const TEXT = {
     designLabel: "设计馆 · 留学生服务中心",
     intlTitle: "国际处 · 创造馆 1F",
     mapNo: (n) => `地图 ${n} 号`,
+    timetable: "课表缩写：",
     fresh: (date) => `官网 ko/6382 页面日期为 ${date}。本次已核对页面仍公开该楼层，请以现场或官网最新指引为准。`,
     museumMoved: "此 OSM 轮廓仍标有旧博物馆名称。官网确认博物馆已于 2008 年迁入汉马未来馆，此处不是现博物馆。",
     museumJump: "查看汉马未来馆",
@@ -202,6 +203,7 @@ const TEXT = {
     designLabel: "디자인관 · 유학생서비스센터",
     intlTitle: "국제처 · 창조관 1층",
     mapNo: (n) => `캠퍼스맵 ${n}번`,
+    timetable: "시간표 약칭: ",
     fresh: (date) => `공식 ko/6382 페이지 날짜는 ${date}입니다. 이번 확인 당시 해당 층이 공개되어 있었으며, 현장 또는 학교 공식 최신 안내 기준 확인 필요.`,
     museumMoved: "이 OSM 윤곽은 옛 박물관 이름입니다. 공식 안내에 따르면 박물관은 2008년 한마미래관으로 이전했으며, 현재 박물관이 아닙니다.",
     museumJump: "한마미래관 보기",
@@ -252,6 +254,7 @@ const TEXT = {
     designLabel: "Design Hall · International Student Service Center",
     intlTitle: "Office of International Affairs · Changjo Hall 1F",
     mapNo: (n) => `Map no. ${n}`,
+    timetable: "Timetable code: ",
     fresh: (date) => `The official ko/6382 page is dated ${date}. The floor was still listed when checked; follow on-site signs or the latest official guidance.`,
     museumMoved: "This OSM outline still carries the old museum name. The university confirms the museum moved to Hanma Future Hall in 2008; this is not the current museum.",
     museumJump: "View Hanma Future Hall",
@@ -296,6 +299,7 @@ const MAP_CSS = `
 .map-list button{width:100%;text-align:left;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;padding:8px 10px;cursor:pointer}
 .map-list button small{display:block;color:var(--muted);font-size:.75rem}
 .map-badge{display:inline-block;margin:0 6px 6px 0;padding:2px 8px;border-radius:999px;background:var(--badge-warn-bg);color:var(--warn);font-size:.75rem}
+.map-timetable{margin:0 0 6px;font-size:.85rem}.map-timetable code{padding:1px 6px;border-radius:6px;border:1px solid var(--line);font-weight:600}.map-timetable-note{margin:0 0 8px;font-size:.78rem;opacity:.85}
 .map-num-pill{display:inline-block;margin:0 6px 6px 0;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:.75rem}
 .map-role-badge{display:inline-block;margin:0 6px 6px 0;padding:2px 7px;border-radius:3px;background:transparent;color:#b91c1c;border:1px solid #c92a2a;font-size:.75rem;font-weight:650}
 .map-info{z-index:14;top:64px;right:220px;left:auto;bottom:auto;width:min(400px,calc(100% - 248px));max-height:calc(100% - 132px);overflow:auto;padding:14px 14px 18px;border-radius:12px;background:var(--map-panel);border:1px solid var(--map-line);backdrop-filter:blur(18px);box-sizing:border-box;box-shadow:0 16px 40px rgba(16,18,22,.12)}
@@ -1407,6 +1411,7 @@ function entryMatches(shell, entry) {
   } else if (shell.category === "other") {
     if (entry.category !== "landmark" && entry.category !== "campus") return false;
   } else if (shell.category !== "all" && entry.category !== shell.category) return false;
+  if (timetableCodeMatches(entry, shell.query)) return true;
   if (!blobMatchesQuery(entrySearchBlob(entry), shell.query)) return false;
   // When some places match by name (e.g. 图书馆 -> 中央图书馆), hide places that only mention the word in their room lists.
   if (shell.poi && shell.poi.entries.some((other) => nameMatchesQuery(other, shell.query))) return nameMatchesQuery(entry, shell.query);
@@ -1420,7 +1425,7 @@ function renderDirectory() {
   shell.list.replaceChildren();
   const rows = shell.poi.entries.filter((entry) => entryMatches(shell, entry))
     .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => directoryRank(a.entry) - directoryRank(b.entry) || a.index - b.index)
+    .sort((a, b) => Number(!timetableCodeMatches(a.entry, shell.query)) - Number(!timetableCodeMatches(b.entry, shell.query)) || directoryRank(a.entry) - directoryRank(b.entry) || a.index - b.index)
     .map((item) => item.entry);
   if (!rows.length) {
     const empty = document.createElement("li");
@@ -1439,7 +1444,7 @@ function renderDirectory() {
     name.textContent = displayTitle(entry, shell.lang);
     const meta = document.createElement("small");
     const badge = hasMesh(entry) ? "3D" : copy.textOnly;
-    meta.textContent = `${badge} · ${catOf(entry, shell.lang)} · ${shell.lang === "ko" ? entry.nameZh : entry.nameKo}`;
+    meta.textContent = `${badge} · ${catOf(entry, shell.lang)} · ${shell.lang === "ko" ? entry.nameZh : entry.nameKo}${entry.timetableCode ? " · " + entry.timetableCode : ""}`;
     node.append(name, meta);
     node.addEventListener("click", () => activateEntry(entry));
     li.appendChild(node);
@@ -1722,6 +1727,24 @@ function showDetail(entries, focus, building) {
     badges.appendChild(badge);
   }
   if (badges.childElementCount) shell.info.appendChild(badges);
+  const seenCode = new Set();
+  for (const entry of list) {
+    if (!entry.timetableCode || seenCode.has(entry.timetableCode)) continue;
+    seenCode.add(entry.timetableCode);
+    const codeLine = document.createElement("p");
+    codeLine.className = "map-timetable";
+    const codeEl = document.createElement("code");
+    codeEl.textContent = entry.timetableCode;
+    codeLine.append(document.createTextNode(copy.timetable), codeEl);
+    shell.info.appendChild(codeLine);
+    const codeNote = lang === "en" ? entry.timetableNoteEn : lang === "ko" ? entry.timetableNoteKo : entry.timetableNoteZh;
+    if (codeNote) {
+      const noteEl = document.createElement("p");
+      noteEl.className = "map-timetable-note";
+      noteEl.textContent = codeNote;
+      shell.info.appendChild(noteEl);
+    }
+  }
   const seenSummary = new Set();
   for (const entry of list) {
     const summary = lang !== "zh" ? entry.summaryKo : entry.summaryZh;

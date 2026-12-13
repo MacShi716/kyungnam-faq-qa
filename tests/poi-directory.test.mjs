@@ -27,7 +27,7 @@ test("official floors enrich the directory without moving verified geometry", ()
   assert.equal(poi.entries.filter((entry) => (entry.floors || []).length).length, 27);
   const original = poi.entries.filter((entry) => /^F(4[1-9]|5\d|6\d|7\d|8[0-6])$/.test(entry.faqId));
   const lines = original.map((entry) => [entry.faqId, entry.category, entry.spatialStatus, entry.nameZh, entry.nameKo, (entry.osmBuildingIds || []).join(".")].join("|"));
-  assert.equal(crypto.createHash("sha256").update(lines.join("\n")).digest("hex"), "de4ed7f7d4cfde09a2ceab80538afdf972d61fc9eeae439a0132a430edd19130" /* 2026-12-12: F54/F56/F61/F66/F73 bound by official campus-tour markers */);
+  assert.equal(crypto.createHash("sha256").update(lines.join("\n")).digest("hex"), "b8be1ec481f4cc7cf8ab769cca2d6d94d8f8064af700632b6b9c8cbe519f2b14" /* 2026-12-13: F48/F65/F70 bound (campus-tour markers + campus map nos. 7/25/30); 2026-12-12: F54/F56/F61/F66/F73 */);
   assert.equal(crypto.createHash("sha256").update(JSON.stringify(poi.generalMapFaqDraft)).digest("hex"), "6819840cfc368ded1bb51b900e5164e404f617abace91685cf5a3db85f03d297");
   assert.equal(crypto.createHash("sha256").update(JSON.stringify(poi.schematicBuildingDefaults)).digest("hex"), "ca5ada22294a94d54faca66fb954fcc7fa89f21905a1ef54eb3b5a6ba7319bfe");
   const changjo = poi.entries.find((entry) => entry.faqId === "F83");
@@ -54,7 +54,7 @@ test("official floors enrich the directory without moving verified geometry", ()
   assert.equal(poi.entries.find((entry) => entry.entryId === "OSM-1062063659").osmBuildingIds.length, 0);
   const linked = new Set(poi.entries.flatMap((entry) => entry.osmBuildingIds || []));
   assert.deepEqual(poi.entries.find((entry) => entry.entryId === "OSM-1062069659").osmBuildingIds, [1062069659]);
-  assert.equal(linked.size, 22);
+  assert.equal(linked.size, 24);
   assert.equal(osm.buildings.length, 25);
 });
 
