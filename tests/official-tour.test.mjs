@@ -36,11 +36,11 @@ test("official markers also confirm the earlier name bindings", () => {
   }
 });
 
-test("reserved outlines stay unbound and the old museum outline now shows 한마관", () => {
-  for (const id of RESERVED_OSM_IDS.filter((id) => id !== 1062069659)) assert.equal(entriesForBuilding(poi.entries, id).length, 0, String(id));
+test("still-reserved outlines stay unbound and the old museum outline now shows 한마관", () => {
+  for (const id of RESERVED_OSM_IDS) assert.equal(entriesForBuilding(poi.entries, id).length, 0, String(id));
   const bank = entriesForBuilding(poi.entries, 1062069659);
-  assert.deepEqual(bank.map((e) => e.entryId), ["OSM-1062069659"]);
-  assert.equal(bank[0].faqId, "");
+  assert.deepEqual(bank.map((e) => e.faqId || e.entryId), ["F48", "OSM-1062069659"]);
+  assert.equal(bank[1].faqId, "");
   assert.deepEqual(entriesForBuilding(poi.entries, 1061923278).map((e) => e.faqId), ["F66"]);
   assert.deepEqual(entriesForBuilding(poi.entries, 1062065818).map((e) => e.faqId || e.entryId).sort(), ["F69", "POI-MUSEUM"]);
   assert.deepEqual(entriesForBuilding(poi.entries, 1062073167).map((e) => e.faqId).sort(), ["F76", "F85"]);

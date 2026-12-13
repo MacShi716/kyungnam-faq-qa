@@ -118,9 +118,8 @@ test("changjo is the red host for 国际处 and unnamed OSM ways stay neutral", 
   const hosted = entriesForBuilding(poi.entries, CHANGJO_SCHEMATIC_ID).map((entry) => entry.faqId);
   assert.deepEqual(hosted, ["F83", "F86"]);
   const bankOnly = entriesForBuilding(poi.entries, 1062069659);
-  assert.equal(bankOnly.length, 1);
-  assert.equal(bankOnly[0].entryId, "OSM-1062069659");
-  assert.equal(bankOnly[0].faqId, "");
+  assert.deepEqual(bankOnly.map((entry) => entry.faqId || entry.entryId), ["F48", "OSM-1062069659"]);
+  assert.equal(bankOnly[1].faqId, "");
   assert.equal(buildingKind(1062069659, true), "mapped");
   const design = entriesForBuilding(poi.entries, RED_OSM_ID).map((entry) => entry.faqId);
   assert.ok(design.includes("F76"));

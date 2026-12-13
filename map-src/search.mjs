@@ -13,6 +13,7 @@ export function entrySearchBlob(entry) {
   push(entry.labelZh);
   push(entry.labelKo);
   push(entry.faqId);
+  push(entry.timetableCode);
   push(entry.entryId);
   push(entry.textZh);
   push(entry.textKo);
@@ -45,10 +46,26 @@ export function blobMatchesQuery(blob, query) {
   return false;
 }
 
+/** Official timetable room abbreviation, e.g. "1경-00": the part before "-" is the building abbreviation. */
+export function timetableBase(entry) {
+  const code = entry && entry.timetableCode ? String(entry.timetableCode) : "";
+  return code ? code.split("-")[0].trim().toLowerCase() : "";
+}
+
+/** True when the query is exactly this building's abbreviation ("1경", "1경-", "1경-00" or "1경-101"). */
+export function timetableCodeMatches(entry, query) {
+  const base = timetableBase(entry);
+  const q = String(query || "").trim().toLowerCase().replace(/\s+/g, "").replace(/[\u2010-\u2015\u2212]/g, "-");
+  if (!base || !q) return false;
+  if (q === base) return true;
+  return q.startsWith(base + "-") && /^-\d*$/.test(q.slice(base.length));
+}
+
 /** True when the query names this place itself (Chinese, Korean or English name/label), not just a room inside it. */
 export function nameMatchesQuery(entry, query) {
   const q = String(query || "").trim().toLowerCase();
   if (!q) return false;
+  if (timetableCodeMatches(entry, q)) return true;
   return [entry.nameZh, entry.nameKo, entry.nameEn, entry.labelZh, entry.labelKo, entry.labelEn]
     .some((name) => name && String(name).toLowerCase().includes(q));
 }

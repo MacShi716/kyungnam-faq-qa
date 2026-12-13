@@ -293,19 +293,22 @@
       "nameKo": "국제어학관",
       "nameZh": "国际语学馆",
       "category": "international",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1062069659
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
         "https://www.kyungnam.ac.kr/cge/6001/subview.do",
         "https://www.kyungnam.ac.kr/ige/5829/subview.do",
-        "https://www.kyungnam.ac.kr/ko/6373/subview.do"
+        "https://www.kyungnam.ac.kr/ko/6373/subview.do",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "국제어학관은 경남대 캠퍼스맵 7번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "国际语学馆（국제어학관）在庆南大学校园地图 7 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 7,
       "summaryZh": "2026年官方校园地图中的国际语学馆，编号7。官网已核实的设施包括：创意融合学院、通识教育研究所、设施管理组、采购资产管理组。",
       "summaryKo": "2026년 공식 캠퍼스맵의 국제어학관, 지도 번호 7번입니다.공식 자료에서 확인한 시설: 창의융합대학, 교양교육연구소, 시설관리팀, 구매관재팀.",
@@ -353,6 +356,12 @@
           "labelZh": "官方说明",
           "labelKo": "공식 안내",
           "url": "https://www.kyungnam.ac.kr/ko/6373/subview.do"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -389,7 +398,17 @@
       "labelZh": "国际语学馆",
       "labelKo": "국제어학관",
       "nameEn": "International Language Center",
-      "labelEn": "International Language Center"
+      "labelEn": "International Language Center",
+      "officialTourMarker": {
+        "lat": 35.18153824834298,
+        "lon": 128.55446463531055,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "locationNoteZh": "位置依据：官网校园导览的「국제어학관」标记落在这栋楼的轮廓内，对应校内导览图 7 号。OSM 在同一个轮廓上标注了庆南银行（BNK Kyongnam Bank）网点，所以庆南银行就在这栋国际语学馆里；营业时间和所在楼层尚未核实。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '국제어학관' 표시가 이 건물 윤곽 안에 있으며 교내 안내도 7번에 해당합니다. OSM은 같은 윤곽에 경남은행(BNK Kyongnam Bank) 지점을 표기하므로 경남은행은 이 국제어학관 건물 안에 있습니다. 영업시간과 층은 확인하지 못했습니다.",
+      "locationNoteEn": "Location: the official campus-tour marker for the International Language Center lies inside this outline (campus map no. 7). OpenStreetMap labels the same outline as a Kyungnam Bank (BNK Kyongnam Bank) branch, so the bank is inside this building; its hours and floor are not verified.",
+      "timetableCode": "국-00"
     },
     {
       "faqId": "F49",
@@ -713,7 +732,8 @@
       "labelZh": "孤云馆",
       "labelKo": "고운관",
       "nameEn": "Goun Hall",
-      "labelEn": "Goun Hall"
+      "labelEn": "Goun Hall",
+      "timetableCode": "고운-00"
     },
     {
       "faqId": "F13",
@@ -990,7 +1010,8 @@
         "建筑设施页含2022年第一学期分配表，不能当作2026年课程表或实时教室安排。"
       ],
       "nameEn": "Engineering Building 1",
-      "labelEn": "Engineering Building 1"
+      "labelEn": "Engineering Building 1",
+      "timetableCode": "1공-00"
     },
     {
       "faqId": "F52",
@@ -1134,7 +1155,8 @@
       "labelZh": "第二工学馆",
       "labelKo": "제2공학관",
       "nameEn": "Engineering Building 2",
-      "labelEn": "Engineering Building 2"
+      "labelEn": "Engineering Building 2",
+      "timetableCode": "2공-00"
     },
     {
       "faqId": "F54",
@@ -1193,7 +1215,11 @@
       "osmOldNameKo": "생활과학관",
       "locationNoteZh": "位置依据：官网校园导览的「혁신융합관」标记落在这栋楼的轮廓内（OSM 旧名「생활과학관」）。",
       "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '혁신융합관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '생활과학관').",
-      "locationNoteEn": "Location: the official campus-tour marker for Innovation Convergence Hall lies inside this outline (older map name differs)."
+      "locationNoteEn": "Location: the official campus-tour marker for Innovation Convergence Hall lies inside this outline (older map name differs).",
+      "timetableCode": "생-00",
+      "timetableNoteZh": "「生」是旧称生活科学馆（생활과학관）的课表缩写；该楼 2026 年现名创新融合馆（혁신융합관），课表上仍写 생-00。",
+      "timetableNoteKo": "'생'은 옛 이름 생활과학관의 시간표 약칭입니다. 이 건물은 2026년 현재 혁신융합관이며 시간표에는 여전히 생-00으로 적습니다.",
+      "timetableNoteEn": "The code is the old abbreviation of Human Ecology Hall (the previous name of this building, now Innovation Convergence Hall). Timetables still use it."
     },
     {
       "faqId": "F55",
@@ -1268,7 +1294,8 @@
       "labelZh": "成训馆（第三工学馆）",
       "labelKo": "성훈관(제3공학관)",
       "nameEn": "Seonghun Hall (Engineering Building 3)",
-      "labelEn": "Seonghun Hall (Engineering Building 3)"
+      "labelEn": "Seonghun Hall (Engineering Building 3)",
+      "timetableCode": "성훈-00"
     },
     {
       "faqId": "F56",
@@ -1487,7 +1514,8 @@
       "labelZh": "健康科学馆",
       "labelKo": "건강과학관",
       "nameEn": "Health Science Hall",
-      "labelEn": "Health Science Hall"
+      "labelEn": "Health Science Hall",
+      "timetableCode": "건-00"
     },
     {
       "faqId": "F58",
@@ -1592,7 +1620,8 @@
       "labelZh": "第四工学馆",
       "labelKo": "제4공학관",
       "nameEn": "Engineering Building 4",
-      "labelEn": "Engineering Building 4"
+      "labelEn": "Engineering Building 4",
+      "timetableCode": "4공-00"
     },
     {
       "faqId": "F59",
@@ -1634,7 +1663,8 @@
       "labelZh": "第五工学馆",
       "labelKo": "제5공학관",
       "nameEn": "Engineering Building 5",
-      "labelEn": "Engineering Building 5"
+      "labelEn": "Engineering Building 5",
+      "timetableCode": "5공-00"
     },
     {
       "faqId": "F60",
@@ -1752,7 +1782,8 @@
       "labelZh": "教育馆",
       "labelKo": "교육관",
       "nameEn": "Education Hall",
-      "labelEn": "Education Hall"
+      "labelEn": "Education Hall",
+      "timetableCode": "교-00"
     },
     {
       "faqId": "F61",
@@ -1811,7 +1842,8 @@
       "osmOldNameKo": "제2경상관",
       "locationNoteZh": "位置依据：官网校园导览的「제2경영관」标记落在这栋楼的轮廓内（OSM 旧名「제2경상관」）。",
       "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '제2경영관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '제2경상관').",
-      "locationNoteEn": "Location: the official campus-tour marker for Business Building 2 lies inside this outline (older map name differs)."
+      "locationNoteEn": "Location: the official campus-tour marker for Business Building 2 lies inside this outline (older map name differs).",
+      "timetableCode": "2경-00"
     },
     {
       "faqId": "F62",
@@ -2192,7 +2224,8 @@
       "labelZh": "法政馆",
       "labelKo": "법정관",
       "nameEn": "Law & Politics Hall",
-      "labelEn": "Law & Politics Hall"
+      "labelEn": "Law & Politics Hall",
+      "timetableCode": "법-00"
     },
     {
       "faqId": "F64",
@@ -2239,20 +2272,23 @@
       "nameKo": "제1경영관",
       "nameZh": "第一经营馆",
       "category": "academic",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1061922824
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
         "https://www.kyungnam.ac.kr/management/3539/subview.do",
         "https://www.kyungnam.ac.kr/kuit/3930/subview.do",
         "https://www.kyungnam.ac.kr/riim/5335/subview.do",
-        "https://www.kyungnam.ac.kr/eco/3872/subview.do"
+        "https://www.kyungnam.ac.kr/eco/3872/subview.do",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "제1경영관은 경남대 캠퍼스맵 25번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "第一经营馆（제1경영관）在庆南大学校园地图 25 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 25,
       "summaryZh": "2026年官方校园地图中的第一经营馆，编号25。官网已核实的设施包括：经营学系、贸易物流学系办公室、产业经营研究所、经营学院。",
       "summaryKo": "2026년 공식 캠퍼스맵의 제1경영관, 지도 번호 25번입니다.공식 자료에서 확인한 시설: 경영학과, 무역물류학과 사무실, 산업경영연구소, 경영대학.",
@@ -2319,6 +2355,12 @@
           "labelZh": "官方说明",
           "labelKo": "공식 안내",
           "url": "https://www.kyungnam.ac.kr/eco/3872/subview.do"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -2353,7 +2395,17 @@
       "labelZh": "第一经营馆",
       "labelKo": "제1경영관",
       "nameEn": "Business Building 1",
-      "labelEn": "Business Building 1"
+      "labelEn": "Business Building 1",
+      "officialTourMarker": {
+        "lat": 35.18187782371793,
+        "lon": 128.55258300638764,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "locationNoteZh": "位置依据：官网校园导览的「제1경영관」标记落在这栋楼的轮廓内，位置也与校内导览图 25 号一致（中央图书馆与汉马馆之间）。这个轮廓在 OSM 里没有名称。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '제1경영관' 표시가 이 건물 윤곽 안에 있으며, 교내 안내도 25번처럼 중앙도서관과 한마관 사이에 있습니다. OSM에는 이름이 없는 윤곽입니다.",
+      "locationNoteEn": "Location: the official campus-tour marker for Business Building 1 lies inside this outline, and it sits between the Central Library and Hanma Hall as on campus map no. 25. The outline has no name in OpenStreetMap.",
+      "timetableCode": "1경-00"
     },
     {
       "faqId": "F66",
@@ -2482,7 +2534,8 @@
       "osmOldNameKo": "경남대학교박물관",
       "locationNoteZh": "位置依据：官网校园导览的「한마관」标记落在这栋楼的轮廓内（OSM 旧名「경남대학교박물관」）。",
       "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '한마관' 표시가 이 건물 윤곽 안에 있습니다 (OSM 옛 이름 '경남대학교박물관').",
-      "locationNoteEn": "Location: the official campus-tour marker for Hanma Hall lies inside this outline (older map name differs)."
+      "locationNoteEn": "Location: the official campus-tour marker for Hanma Hall lies inside this outline (older map name differs).",
+      "timetableCode": "한-00"
     },
     {
       "faqId": "F67",
@@ -2832,17 +2885,20 @@
       "nameKo": "체육관",
       "nameZh": "体育馆",
       "category": "landmark",
-      "osmBuildingIds": [],
-      "spatialStatus": "unmapped-text-only",
+      "osmBuildingIds": [
+        1062066160
+      ],
+      "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
         "https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-        "https://www.kyungnam.ac.kr/ko/4331/subview.do"
+        "https://www.kyungnam.ac.kr/ko/4331/subview.do",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-11-24",
       "textKo": "체육관은 경남대 캠퍼스맵 30번에 있습니다. (지도에는 건물 내 층·호실 정보가 없으니 구체적인 호실은 학과/건물 안내에서 확인하세요.) 캠퍼스맵: https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
       "textZh": "体育馆（체육관）在庆南大学校园地图 30 号（地图上没有楼内楼层和房间号，具体位置请向系办公室或楼内指引确认）。校园地图：https://inews.kyungnam.ac.kr/bbs/view.html?idxno=39517",
-      "provenance": "Existing FAQ; not independently verified except Korean name-to-OSM matching",
+      "provenance": "Official kyungnam.ac.kr campus-tour marker lies inside this OSM outline (checked 2026-12-12)",
       "mapNumber": 30,
       "summaryZh": "2026年官方校园地图中的体育馆，编号30。官网已核实的设施包括：体育指导员研修院行政组。",
       "summaryKo": "2026년 공식 캠퍼스맵의 체육관, 지도 번호 30번입니다.공식 자료에서 확인한 시설: 스포츠지도사연수원 행정팀.",
@@ -2870,6 +2926,12 @@
           "labelZh": "官方说明",
           "labelKo": "공식 안내",
           "url": "https://www.kyungnam.ac.kr/ko/4331/subview.do"
+        },
+        {
+          "labelZh": "官网校园导览（캠퍼스투어）",
+          "labelKo": "공식 캠퍼스투어",
+          "labelEn": "Official campus tour",
+          "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do"
         }
       ],
       "highlightRole": "normal",
@@ -2898,7 +2960,16 @@
       "labelZh": "体育馆",
       "labelKo": "체육관",
       "nameEn": "Gymnasium",
-      "labelEn": "Gymnasium"
+      "labelEn": "Gymnasium",
+      "officialTourMarker": {
+        "lat": 35.18374548010043,
+        "lon": 128.55312350128938,
+        "url": "https://www.kyungnam.ac.kr/ko/8013/subview.do",
+        "checkedAt": "2026-12-12"
+      },
+      "locationNoteZh": "位置依据：官网校园导览的「체육관」标记落在这栋楼的轮廓内，对应校内导览图 30 号。这个轮廓在 OSM 里没有名称，只标了健身场馆（fitness centre）用途。",
+      "locationNoteKo": "위치 근거: 공식 캠퍼스투어의 '체육관' 표시가 이 건물 윤곽 안에 있으며 교내 안내도 30번에 해당합니다. OSM에는 이름 없이 피트니스 시설(fitness centre) 용도만 표기된 윤곽입니다.",
+      "locationNoteEn": "Location: the official campus-tour marker for the Gymnasium lies inside this outline (campus map no. 30). The outline has no name in OpenStreetMap, only a fitness-centre use tag."
     },
     {
       "faqId": "F71",
@@ -3420,7 +3491,8 @@
       "labelKo": "문무관",
       "nameEn": "Munmu Hall",
       "labelEn": "Munmu Hall",
-      "hoursEn": "Korea time (KST): Munmu Hall gym (per the dormitory guide): weekdays 08:00–22:00, bring your dormitory ID. Not the opening hours of the whole building."
+      "hoursEn": "Korea time (KST): Munmu Hall gym (per the dormitory guide): weekdays 08:00–22:00, bring your dormitory ID. Not the opening hours of the whole building.",
+      "timetableCode": "문-00"
     },
     {
       "faqId": "F75",
@@ -3550,7 +3622,8 @@
       "labelZh": "设计馆",
       "labelKo": "디자인관",
       "nameEn": "Design Hall",
-      "labelEn": "Design Hall"
+      "labelEn": "Design Hall",
+      "timetableCode": "디-00"
     },
     {
       "faqId": "F77",
@@ -3710,7 +3783,8 @@
       "labelZh": "艺术馆",
       "labelKo": "예술관",
       "nameEn": "Art Hall",
-      "labelEn": "Art Hall"
+      "labelEn": "Art Hall",
+      "timetableCode": "예-00"
     },
     {
       "faqId": "F81",
@@ -4196,7 +4270,8 @@
       "labelZh": "创造馆",
       "labelKo": "창조관",
       "nameEn": "Changjo Hall",
-      "labelEn": "Changjo Hall"
+      "labelEn": "Changjo Hall",
+      "timetableCode": "창-00"
     },
     {
       "faqId": "F84",
@@ -4526,7 +4601,8 @@
         "研究所页面同时沿用健康保健学院行政室旧地址表述；学院自己的现行位置页另列保健医疗馆4层。本条不声称学院行政室仍在产学合作馆。"
       ],
       "nameEn": "Industry-Academia Cooperation Hall",
-      "labelEn": "Industry-Academia Cooperation Hall"
+      "labelEn": "Industry-Academia Cooperation Hall",
+      "timetableCode": "산-00"
     },
     {
       "faqId": "",
@@ -4575,14 +4651,15 @@
       "spatialStatus": "mapped",
       "positionXZ": null,
       "sourceUrls": [
-        "https://www.openstreetmap.org/way/1062069659"
+        "https://www.openstreetmap.org/way/1062069659",
+        "https://www.kyungnam.ac.kr/ko/8013/subview.do"
       ],
       "sourceCheckedAt": "2026-12-07",
-      "textKo": "OSM에 표기된 경남은행(영문 BNK Kyongnam Bank) 지점입니다. FAQ와 합치지 않았으며 영업시간·전화·층별 정보는 넣지 않았습니다.",
-      "textZh": "OpenStreetMap 标注的庆南银行（英文 BNK Kyongnam Bank）网点；未合并 FAQ，未填写营业时间、电话或楼层信息。",
-      "provenance": "OpenStreetMap building outline and name tags; map-only POI without FAQ merge",
-      "summaryZh": "OpenStreetMap 标注的庆南银行（BNK Kyongnam Bank）；未关联 FAQ。",
-      "summaryKo": "OSM 표기 경남은행(BNK Kyongnam Bank)이며 연결된 FAQ는 없습니다.",
+      "textKo": "OpenStreetMap은 국제어학관(캠퍼스맵 7번) 건물 윤곽에 경남은행(BNK Kyongnam Bank) 지점을 표기합니다. 영업시간·전화·층은 확인하지 못해 넣지 않았습니다.",
+      "textZh": "OpenStreetMap 在国际语学馆（地图 7 号）这栋楼的轮廓上标注了庆南银行（BNK Kyongnam Bank）网点。营业时间、电话和楼层尚未核实，未填写。",
+      "provenance": "OpenStreetMap name tag for the bank branch; the outline is the 국제어학관 (official campus-tour marker inside, checked 2026-12-13)",
+      "summaryZh": "OpenStreetMap 在国际语学馆（地图 7 号）这栋楼的轮廓上标注了庆南银行（BNK Kyongnam Bank）网点。营业时间、电话和楼层尚未核实，未填写。",
+      "summaryKo": "OpenStreetMap은 국제어학관(캠퍼스맵 7번) 건물 윤곽에 경남은행(BNK Kyongnam Bank) 지점을 표기합니다. 영업시간·전화·층은 확인하지 못해 넣지 않았습니다.",
       "facilitiesZh": [],
       "facilitiesKo": [],
       "phones": [],
@@ -4592,9 +4669,10 @@
       "floorGuideStatus": "not-published-online",
       "floorCoverageNoteZh": "仅收录查阅到的官方公开资料；未列出的楼层、教室及用途尚未核实，不能理解为空置。",
       "floorCoverageNoteKo": "확인한 공식 공개 자료만 수록했습니다. 미기재 층·강의실·용도는 미확인이며 빈 공간을 뜻하지 않습니다.",
-      "verificationLevel": "unresolved-osm-name",
+      "verificationLevel": "osm-bank-in-international-language-center",
       "nameEn": "Kyungnam Bank",
-      "labelEn": "Kyungnam Bank"
+      "labelEn": "Kyungnam Bank",
+      "parentEntryId": "F48"
     },
     {
       "faqId": "",
