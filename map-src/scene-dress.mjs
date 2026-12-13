@@ -8,11 +8,13 @@ import {
   VISUAL_ROWS,
   archetypeFor,
   createSmoothSampler,
+  gridMeshHeight,
   placeTrees,
   slopeDegrees,
   visualGrid,
 } from "./dressing.mjs";
 import { HAZE_DENSITY, roadCrossSection } from "./ground.mjs";
+import { makeGround, planWalkways, roadClass, walkwayLines } from "./scenery.mjs";
 import {
   SCHEMATIC_HEIGHT_M,
   measureFootprint,
@@ -298,6 +300,65 @@ function paintAsphalt() {
   });
 }
 
+/** Major-road asphalt: solid white edge lines and a soft centre dash, painted in, so no decal z-fights. */
+function paintMajorRoad() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 256;
+  const g = canvas.getContext("2d");
+  const img = g.createImageData(64, 256);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 64; x++) {
+      const n = noise(x * 0.9, y * 0.9);
+      const v = 168 + n * 22;
+      const o = (y * 64 + x) * 4;
+      img.data[o] = v;
+      img.data[o + 1] = v + 1;
+      img.data[o + 2] = v + 3;
+      img.data[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  g.fillStyle = "rgba(255,255,255,0.92)";
+  g.fillRect(3, 0, 3, 256);
+  g.fillRect(58, 0, 3, 256);
+  g.fillStyle = "rgba(236,226,196,0.62)";
+  g.fillRect(31, 0, 2, 104);
+  return canvas;
+}
+
+/** Stone pavers for campus walks: warm slabs with a soft joint grid. */
+function paintPavers() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const g = canvas.getContext("2d");
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      const shade = 222 + Math.round((hash01(col * 3.1, row * 5.3) - 0.5) * 26);
+      g.fillStyle = "rgb(" + shade + "," + (shade - 6) + "," + (shade - 16) + ")";
+      const off = row % 2 ? 16 : 0;
+      g.fillRect(col * 32 - off, row * 32, 32, 32);
+    }
+  }
+  g.strokeStyle = "rgba(130,122,110,0.3)";
+  g.lineWidth = 2;
+  for (let row = 0; row <= 4; row++) {
+    g.beginPath();
+    g.moveTo(0, row * 32);
+    g.lineTo(128, row * 32);
+    g.stroke();
+    const off = row % 2 ? 16 : 0;
+    for (let col = 0; col <= 5; col++) {
+      g.beginPath();
+      g.moveTo(col * 32 - off, row * 32);
+      g.lineTo(col * 32 - off, row * 32 + 32);
+      g.stroke();
+    }
+  }
+  return canvas;
+}
+
 function paintParking() {
   const canvas = paintAsphalt();
   const g = canvas.getContext("2d");
@@ -444,11 +505,32 @@ export function applyAtmosphereTheme(shell) {
       road.material.emissiveIntensity = dark ? (coolNight ? 1.55 : 1.25) : 0.82;
     }
   }
+  const lane = shell.layerMeshes && shell.layerMeshes.lane;
+  if (lane && lane.material) {
+    // Campus lanes: a touch lighter than the artery so the hierarchy reads at a glance.
+    const laneHex = lerpTint(cast.road, cast.shoulder, dark ? 0.14 : 0.2);
+    lane.material.color.setHex(laneHex);
+    if (lane.material.emissive) {
+      lane.material.emissive.setHex(laneHex);
+      const coolNight = dark && (shell.tint || 0) <= -0.35;
+      lane.material.emissiveIntensity = dark ? (coolNight ? 1.45 : 1.15) : 0.72;
+    }
+  }
   const curb = shell.layerMeshes && shell.layerMeshes.curb;
   if (curb && curb.material) curb.material.color.setHex(cast.shoulder);
+  const stairs = shell.layerMeshes && shell.layerMeshes.stairs;
+  if (stairs && stairs.material) {
+    stairs.material.color.setHex(dark ? 0x9a9ea6 : 0xffffff);
+    if (stairs.material.emissive) {
+      stairs.material.emissive.setHex(dark ? 0x30343a : 0x000000);
+      stairs.material.emissiveIntensity = dark ? 1 : 0;
+    }
+  }
+  const stairWall = shell.layerMeshes && shell.layerMeshes.stairWall;
+  if (stairWall && stairWall.material) stairWall.material.color.setHex(dark ? 0x5a5852 : 0x8f887d);
   const path = shell.layerMeshes && shell.layerMeshes.path;
   if (path && path.material) {
-    path.material.color.setHex(cast.shoulder);
+    path.material.color.setHex(lerpTint(cast.shoulder, dark ? 0x6c675e : 0xddd3c2, 0.5));
     if (path.material.emissive) {
       path.material.emissive.setHex(0x000000);
       path.material.emissiveIntensity = 0;
@@ -481,21 +563,23 @@ function lerpTint(base, toward, amount) {
 }
 
 function paintTreeColors(shell) {
-  const leaves = shell.trees && shell.trees[1];
-  if (!leaves || !shell.treePoints) return;
+  const foliage = shell.treeFoliage || [];
+  if (!foliage.length) return;
   const dark = shell.theme === "dark";
   const color = new THREE.Color();
-  for (let i = 0; i < shell.treePoints.length; i++) {
-    const tree = shell.treePoints[i];
-    color.setHex(dark ? 0x1a2e1f : (tree.kind === "pine" ? 0x2f5c38 : 0x4f8a3e));
-    leaves.setColorAt(i, color);
+  for (const mesh of foliage) {
+    const points = mesh.userData.points || [];
+    for (let i = 0; i < points.length; i++) {
+      color.setHex(foliageTone(points[i], dark));
+      mesh.setColorAt(i, color);
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (mesh.material && mesh.material.emissive) {
+      mesh.material.emissive.setHex(dark ? (NIGHT_FOLIAGE[mesh.userData.kind] || 0x1a2e1f) : 0x000000);
+      mesh.material.emissiveIntensity = dark ? 2.6 : 0;
+    }
   }
-  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
-  if (leaves.material && leaves.material.emissive) {
-    leaves.material.emissive.setHex(dark ? 0x1a2e1f : 0x000000);
-    leaves.material.emissiveIntensity = dark ? 2.6 : 0;
-  }
-  const trunks = shell.trees[0];
+  const trunks = shell.trees && shell.trees[0];
   if (trunks && trunks.material) trunks.material.color.setHex(0x5c4638);
 }
 
@@ -780,7 +864,7 @@ function resampleLine(points, sample, width, lift, lateral = 0) {
     const a = points[i];
     const b = points[i + 1];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const steps = Math.max(1, Math.ceil(len / 3));
+    const steps = Math.max(1, Math.ceil(len / 2));
     for (let s = 0; s < steps; s++) {
       const t = s / steps;
       samples.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
@@ -804,9 +888,14 @@ function resampleLine(points, sample, width, lift, lateral = 0) {
     const sx = nx * lateral;
     const sz = nz * lateral;
     const p = samples[i];
-    const y = sample(p[0], p[1]) + lift;
-    left.push(p[0] + sx - px, y, p[1] + sz - pz);
-    right.push(p[0] + sx + px, y, p[1] + sz + pz);
+    // Each edge sits on the hill under it, so cross-slopes never bury the uphill side.
+    const lx = p[0] + sx - px;
+    const lz = p[1] + sz - pz;
+    const rx = p[0] + sx + px;
+    const rz = p[1] + sz + pz;
+    const mid = sample(p[0] + sx, p[1] + sz);
+    left.push(lx, Math.max(sample(lx, lz), mid - half * 0.6) + lift, lz);
+    right.push(rx, Math.max(sample(rx, rz), mid - half * 0.6) + lift, rz);
   }
   const pos = [];
   const uv = [];
@@ -864,6 +953,128 @@ function drapePolygon(points, sample, lift, step) {
   return geoFrom(buf);
 }
 
+/** A flat disc draped on the hill: rounds road ends, bends, and junction corners. */
+function roundJoint(cx, cz, radius, sample, lift, u) {
+  if (!(radius > 0.2)) return null;
+  const buf = emptyBuf();
+  const seg = 14;
+  const cy = sample(cx, cz) + lift;
+  for (let i = 0; i < seg; i++) {
+    const t0 = (i / seg) * Math.PI * 2;
+    const t1 = ((i + 1) / seg) * Math.PI * 2;
+    const bx = cx + Math.cos(t0) * radius;
+    const bz = cz + Math.sin(t0) * radius;
+    const dx = cx + Math.cos(t1) * radius;
+    const dz = cz + Math.sin(t1) * radius;
+    const by = Math.max(sample(bx, bz), cy - lift - radius * 0.6) + lift;
+    const dy = Math.max(sample(dx, dz), cy - lift - radius * 0.6) + lift;
+    pushTri(buf, cx, cy, cz, dx, dy, dz, bx, by, bz, u, 0.6, u, 0.6, u, 0.6);
+  }
+  biasNormalsUp(buf, 0.18);
+  return geoFrom(buf);
+}
+
+/** Quad p0..p3 facing (fx, fy, fz); flips winding when needed. Optional flat colour. */
+function pushQuad(buf, p0, p1, p2, p3, fx, fy, fz, rgb) {
+  const nx = (p1[1] - p0[1]) * (p2[2] - p0[2]) - (p1[2] - p0[2]) * (p2[1] - p0[1]);
+  const ny = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2]);
+  const nz = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+  const flip = nx * fx + ny * fy + nz * fz < 0;
+  const q = flip ? [p0, p3, p2, p1] : [p0, p1, p2, p3];
+  pushTri(buf, q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2], 0, 0, 1, 0, 1, 1);
+  pushTri(buf, q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2], 0, 0, 1, 1, 0, 1);
+  if (rgb && buf.col) for (let i = 0; i < 6; i++) buf.col.push(rgb[0], rgb[1], rgb[2]);
+}
+
+/** Axis-aligned-to-the-flight block: along s0..s1, across k0..k1, y0..y1. */
+function pushBlock(buf, o, u, n, s0, s1, k0, k1, y0, y1, faces, tones) {
+  const P = (s, k, y) => [o[0] + u[0] * s + n[0] * k, y, o[1] + u[1] * s + n[1] * k];
+  const T = tones || {};
+  if (faces.top) {
+    if (T.nose) {
+      const sn = s0 + Math.min(0.22, (s1 - s0) * 0.25);
+      pushQuad(buf, P(s0, k0, y1), P(sn, k0, y1), P(sn, k1, y1), P(s0, k1, y1), 0, 1, 0, T.nose);
+      pushQuad(buf, P(sn, k0, y1), P(s1, k0, y1), P(s1, k1, y1), P(sn, k1, y1), 0, 1, 0, T.top);
+    } else {
+      pushQuad(buf, P(s0, k0, y1), P(s1, k0, y1), P(s1, k1, y1), P(s0, k1, y1), 0, 1, 0, T.top);
+    }
+  }
+  if (faces.front) pushQuad(buf, P(s0, k0, y0), P(s0, k1, y0), P(s0, k1, y1), P(s0, k0, y1), -u[0], 0, -u[1], T.riser);
+  if (faces.back) pushQuad(buf, P(s1, k0, y0), P(s1, k1, y0), P(s1, k1, y1), P(s1, k0, y1), u[0], 0, u[1], T.riser);
+  if (faces.left) pushQuad(buf, P(s0, k0, y0), P(s1, k0, y0), P(s1, k0, y1), P(s0, k0, y1), -n[0], 0, -n[1], T.side);
+  if (faces.right) pushQuad(buf, P(s0, k1, y0), P(s1, k1, y0), P(s1, k1, y1), P(s0, k1, y1), n[0], 0, n[1], T.side);
+}
+
+export const STAIR_TONES = Object.freeze({
+  top: [0.93, 0.91, 0.87],
+  nose: [0.62, 0.6, 0.56],
+  riser: [0.5, 0.48, 0.45],
+  side: [0.58, 0.56, 0.52],
+});
+
+/**
+ * Stone stair flights from the walkway plan: each step is a solid block (lit tread, dark
+ * nosing, shaded riser) reaching below the hill, flanked by low stepped parapets, with a
+ * landing at each end. All flights share two merged meshes.
+ */
+function buildStairs(shell, plan, ground) {
+  const flights = (plan && plan.stairs) || [];
+  shell.stairCount = flights.length;
+  shell.stairSteps = 0;
+  if (!flights.length) return;
+  const treads = { pos: [], nrm: [], uv: [], col: [] };
+  const walls = emptyBuf();
+  const T = STAIR_TONES;
+  const all = { top: true, front: true, left: true, right: true };
+  for (const f of flights) {
+    const o = f.lo;
+    const u = f.dir;
+    const n = [-u[1], u[0]];
+    const h = f.width / 2;
+    const groundAt = (s, k) => ground(o[0] + u[0] * s + n[0] * k, o[1] + u[1] * s + n[1] * k);
+    const pad = (s0, s1) => {
+      let hi = -Infinity;
+      let lo = Infinity;
+      for (const s of [s0, s1]) for (const k of [-h, 0, h]) {
+        const g = groundAt(s, k);
+        hi = Math.max(hi, g);
+        lo = Math.min(lo, g);
+      }
+      return { hi, lo };
+    };
+    const low = pad(-1.2, 0);
+    pushBlock(treads, o, u, n, -1.2, 0, -h, h, low.lo - 0.45, low.hi + 0.06, all, T);
+    f.steps.forEach((step, i) => {
+      const last = i === f.steps.length - 1;
+      pushBlock(treads, o, u, n, step.s0, step.s1, -h, h, step.bottom, step.top, { ...all, back: last }, { ...T, nose: T.nose });
+      const rail = step.top + 0.62;
+      pushBlock(walls, o, u, n, step.s0, step.s1, -h - 0.26, -h, step.bottom, rail, { top: true, front: true, left: true, right: true, back: last });
+      pushBlock(walls, o, u, n, step.s0, step.s1, h, h + 0.26, step.bottom, rail, { top: true, front: true, left: true, right: true, back: last });
+    });
+    shell.stairSteps += f.steps.length;
+    const lastTop = f.steps[f.steps.length - 1].top;
+    const up = pad(f.len, f.len + 0.8);
+    pushBlock(treads, o, u, n, f.len, f.len + 0.8, -h, h, up.lo - 0.45, Math.max(lastTop, up.hi + 0.06), { ...all, back: true }, T);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(treads.pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(treads.nrm, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(treads.col, 3));
+  const stepMat = surfaceMat(shell, 0xffffff, 0.84, 0.02, { vertexColors: true });
+  const wallMat = surfaceMat(shell, 0x8f887d, 0.88, 0.02, {});
+  const stepMesh = addMesh(shell, geo, stepMat, true);
+  const wallMesh = addMesh(shell, geoFrom(walls), wallMat, true);
+  if (!shell.layerMeshes) shell.layerMeshes = {};
+  if (stepMesh) {
+    stepMesh.userData.layer = "stairs";
+    shell.layerMeshes.stairs = stepMesh;
+  }
+  if (wallMesh) {
+    wallMesh.userData.layer = "stairs";
+    shell.layerMeshes.stairWall = wallMesh;
+  }
+}
+
 function addMesh(shell, geo, mat, shadow) {
   if (!geo) return null;
   const mesh = new THREE.Mesh(geo, mat);
@@ -877,11 +1088,21 @@ export function buildCampusLayers(shell) {
   const layers = shell.layers;
   const sample = shell.sampleHeight;
   if (!layers || !sample) return;
+  const ground = (x, z) => {
+    const smooth = sample(x, z);
+    const drawn = shell.terrainGrid ? gridMeshHeight(shell.terrainGrid, x, z) : null;
+    return drawn == null ? smooth : Math.max(smooth, drawn);
+  };
+  shell.groundHeight = ground;
   const asphaltTex = trackOwned(shell, canvasTexture(paintAsphalt(), THREE.SRGBColorSpace, 0.25, 0.25));
+  const majorTex = trackOwned(shell, canvasTexture(paintMajorRoad(), THREE.SRGBColorSpace, 1, 1 / 8));
+  majorTex.anisotropy = 4;
+  const paverTex = trackOwned(shell, canvasTexture(paintPavers(), THREE.SRGBColorSpace, 1, 1 / 2.4));
   const parkTex = trackOwned(shell, canvasTexture(paintParking(), THREE.SRGBColorSpace, 0.2, 0.2));
-  const roadMat = surfaceMat(shell, 0x5a6168, 0.9, 0.04, { map: asphaltTex });
+  const roadMat = surfaceMat(shell, 0x5a6168, 0.9, 0.04, { map: majorTex, emissiveMap: majorTex });
+  const laneMat = surfaceMat(shell, 0x646b72, 0.9, 0.04, { map: asphaltTex });
   const curbMat = surfaceMat(shell, 0xc8c0b4, 0.86, 0.02, {});
-  const pathMat = surfaceMat(shell, 0xcbbfae, 0.88, 0.03, {});
+  const pathMat = surfaceMat(shell, 0xcbbfae, 0.88, 0.03, { map: paverTex });
   const turfMat = surfaceMat(shell, 0x5e8a4c, 0.9, 0.01, {});
   const trackMat = surfaceMat(shell, 0xc4a07a, 0.82, 0.03, {});
   const parkMat = surfaceMat(shell, 0x6f945c, 0.9, 0.02, {});
@@ -891,6 +1112,7 @@ export function buildCampusLayers(shell) {
   });
   const rimMat = surfaceMat(shell, 0xc5c0b5, 0.9, 0.04, {});
   const roadGeo = [];
+  const laneGeo = [];
   const curbGeo = [];
   shell.roadMarks = [];
   shell.roadTrace = [];
@@ -906,17 +1128,38 @@ export function buildCampusLayers(shell) {
       longestLen = len;
     }
   }
+  let joints = 0;
   (layers.roads || []).forEach((road, index) => {
+    const major = roadClass(road.subtype) === "major";
     const section = roadCrossSection(road.widthM || 4);
     const lift = LIFT.road + (index % 3) * 0.04;
-    roadGeo.push(resampleLine(road.points, sample, section.road, lift, 0));
+    const bucket = major ? roadGeo : laneGeo;
+    bucket.push(resampleLine(road.points, ground, section.road, lift, 0));
+    // Round joints: end caps and sharp bends get a disc so junctions read as one surface.
+    const pts = road.points;
+    const capU = major ? 0.3 : 0.5;
+    for (let i = 0; i < pts.length; i++) {
+      let sharp = i === 0 || i === pts.length - 1;
+      if (!sharp) {
+        const ax = pts[i][0] - pts[i - 1][0];
+        const az = pts[i][1] - pts[i - 1][1];
+        const bx = pts[i + 1][0] - pts[i][0];
+        const bz = pts[i + 1][1] - pts[i][1];
+        const cos = (ax * bx + az * bz) / ((Math.hypot(ax, az) * Math.hypot(bx, bz)) || 1);
+        sharp = cos < 0.82;
+      }
+      if (!sharp) continue;
+      bucket.push(roundJoint(pts[i][0], pts[i][1], section.road / 2, ground, lift - 0.025, capU));
+      joints += 1;
+    }
     if (section.shoulder >= 0.12) {
-      curbGeo.push(resampleLine(road.points, sample, section.shoulder, lift - 0.04, section.lateral));
-      curbGeo.push(resampleLine(road.points, sample, section.shoulder, lift - 0.04, -section.lateral));
+      curbGeo.push(resampleLine(road.points, ground, section.shoulder, lift - 0.04, section.lateral));
+      curbGeo.push(resampleLine(road.points, ground, section.shoulder, lift - 0.04, -section.lateral));
     }
     const mid = road.points[Math.floor(road.points.length / 2)];
-    if (mid) shell.roadMarks.push({ x: mid[0], y: sample(mid[0], mid[1]) + lift + 0.15, z: mid[1] });
+    if (mid) shell.roadMarks.push({ x: mid[0], y: ground(mid[0], mid[1]) + lift + 0.15, z: mid[1] });
   });
+  shell.roadJoints = joints;
   if (longest) {
     let carried = 0;
     for (let i = 1; i < longest.points.length; i++) {
@@ -927,16 +1170,24 @@ export function buildCampusLayers(shell) {
         const t = carried / seg;
         const x = a[0] + (b[0] - a[0]) * t;
         const z = a[1] + (b[1] - a[1]) * t;
-        shell.roadTrace.push({ x, y: sample(x, z) + LIFT.road + 0.2, z });
+        shell.roadTrace.push({ x, y: ground(x, z) + LIFT.road + 0.2, z });
         carried += 8;
       }
       carried -= seg;
     }
   }
-  const pathGeo = (layers.paths || []).map((path) => resampleLine(path.points, sample, Math.max(1.4, path.widthM || 1.8), LIFT.path));
+  const plan = planWalkways({ terrain: shell.terrain, buildings: listedBuildings(shell), layers, ground });
+  shell.walkPlan = plan;
+  const pathGeo = (layers.paths || []).map((path) => resampleLine(path.points, ground, Math.max(2, path.widthM || 1.8), LIFT.path));
+  for (const walk of plan.walks) {
+    pathGeo.push(resampleLine(walk.points, ground, walk.widthM, LIFT.path + 0.02));
+    for (const p of walk.points) pathGeo.push(roundJoint(p[0], p[1], walk.widthM / 2, ground, LIFT.path, 0.5));
+  }
   mergeAndAdd(shell, curbGeo, curbMat, false, "curb");
   mergeAndAdd(shell, roadGeo, roadMat, false, "road");
+  mergeAndAdd(shell, laneGeo, laneMat, false, "lane");
   mergeAndAdd(shell, pathGeo, pathMat, false, "path");
+  buildStairs(shell, plan, ground);
   const buckets = { turf: [], track: [], park: [], lot: [] };
   for (const pitch of layers.pitches || []) {
     const geo = drapePolygon(pitch.points, sample, LIFT.pitch, 3.2);
@@ -971,8 +1222,12 @@ export function buildCampusLayers(shell) {
       shell.layerMeshes.shore = shoreMesh;
     }
   }
-  buildTrees(shell, layers);
+  buildTrees(shell, layers, walkwayLines(plan));
   shell.layerStats = {
+    stairs: shell.stairCount || 0,
+    stairSteps: shell.stairSteps || 0,
+    walks: plan.walks.length,
+    joints,
     roads: (layers.roads || []).length,
     paths: (layers.paths || []).length,
     pitches: (layers.pitches || []).length,
@@ -1029,11 +1284,35 @@ function listedBuildings(shell) {
   return osm.concat(extra);
 }
 
-function buildTrees(shell, layers) {
+/** Day foliage tones per kind, picked per tree by its hue so stands read light and dark. */
+export const FOLIAGE_TONES = Object.freeze({
+  leaf: [0x4f8a3e, 0x5f9a45, 0x3f7a3a, 0x6d9c4a],
+  pine: [0x2f5c38, 0x37663f, 0x284f33],
+  bloom: [0x9bbf5a, 0xc98a4a, 0x86b25a],
+});
+const NIGHT_FOLIAGE = Object.freeze({ leaf: 0x1a2e1f, pine: 0x14261a, bloom: 0x243520 });
+
+function foliageTone(tree, dark) {
+  if (dark) return NIGHT_FOLIAGE[tree.kind] || NIGHT_FOLIAGE.leaf;
+  const tones = FOLIAGE_TONES[tree.kind] || FOLIAGE_TONES.leaf;
+  return tones[Math.floor(tree.hue * tones.length) % tones.length];
+}
+
+function flatGeo(geo, y) {
+  const flat = geo.index ? geo.toNonIndexed() : geo;
+  if (flat !== geo) geo.dispose();
+  flat.deleteAttribute("uv");
+  flat.computeVertexNormals();
+  flat.translate(0, y, 0);
+  return flat;
+}
+
+function buildTrees(shell, layers, walks) {
   let trees = placeTrees({
     terrain: shell.terrain,
     buildings: listedBuildings(shell),
     layers,
+    walks,
   });
   const factor = shell.qualityKnobs?.treeFactor ?? 1;
   if (factor < 0.99) {
@@ -1043,50 +1322,74 @@ function buildTrees(shell, layers) {
   shell.treeCount = trees.length;
   shell.treePoints = trees;
   if (!trees.length) return;
-  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 2.4, 5);
-  const blob = (w, h, d, y) => {
-    const geo = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    geo.translate(0, y, 0);
-    return geo;
+  const ground = shell.groundHeight || ((x, z) => shell.sampleHeight(x, z));
+  const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 2.4, 5);
+  const shapes = {
+    leaf: mergeGeos([
+      flatGeo(new THREE.IcosahedronGeometry(1.35, 0), 2.35),
+      flatGeo(new THREE.IcosahedronGeometry(0.95, 0), 3.25),
+    ]),
+    pine: mergeGeos([
+      flatGeo(new THREE.ConeGeometry(1.3, 1.9, 7), 2.05),
+      flatGeo(new THREE.ConeGeometry(1.0, 1.6, 7), 2.95),
+      flatGeo(new THREE.ConeGeometry(0.62, 1.3, 7), 3.8),
+    ]),
+    bloom: flatGeo(new THREE.IcosahedronGeometry(1.15, 0), 2.1),
   };
-  const foliageGeo = mergeGeos([
-    blob(2.1, 1.15, 2.1, 2.15),
-    blob(1.55, 0.95, 1.55, 3.05),
-    blob(1.05, 0.7, 1.05, 3.7),
-  ]);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4638, roughness: 0.9, metalness: 0 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0 });
-  shell.surfaceMaterials.push(trunkMat, leafMat);
+  shell.surfaceMaterials.push(trunkMat);
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
-  const leaves = new THREE.InstancedMesh(foliageGeo, leafMat, trees.length);
   trunks.castShadow = true;
   trunks.receiveShadow = true;
-  leaves.castShadow = (shell.stage.clientWidth || 1024) >= 800;
-  leaves.receiveShadow = true;
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
+  const brown = new THREE.Color(0x5c4638);
+  const foliage = [];
   for (let i = 0; i < trees.length; i++) {
     const tree = trees[i];
+    // Seat on the drawn hill, never floating above the terrain triangles.
+    tree.y = ground(tree.x, tree.z) - 0.15;
     const h = tree.scale;
     dummy.position.set(tree.x, tree.y + 1.2 * h, tree.z);
     dummy.rotation.set(0, tree.hue * Math.PI * 2, 0);
     dummy.scale.set(h * 0.9, h, h * 0.9);
     dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(tree.x, tree.y + 1.35 * h, tree.z);
-    dummy.scale.set(h * (tree.kind === "pine" ? 0.82 : 1.05), h, h * (tree.kind === "pine" ? 0.82 : 1.05));
-    dummy.updateMatrix();
-    leaves.setMatrixAt(i, dummy.matrix);
-    color.set(tree.kind === "pine" ? 0x2f5c38 : 0x4f8a3e);
-    leaves.setColorAt(i, color);
-    trunks.setColorAt(i, new THREE.Color(0x5c4638));
+    trunks.setColorAt(i, brown);
   }
   trunks.instanceMatrix.needsUpdate = true;
-  leaves.instanceMatrix.needsUpdate = true;
-  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   if (trunks.instanceColor) trunks.instanceColor.needsUpdate = true;
-  shell.scene.add(trunks, leaves);
-  shell.trees = [trunks, leaves];
+  for (const kind of ["leaf", "pine", "bloom"]) {
+    const points = trees.filter((tree) => tree.kind === kind);
+    if (!points.length) {
+      shapes[kind].dispose();
+      continue;
+    }
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, flatShading: true });
+    shell.surfaceMaterials.push(mat);
+    const mesh = new THREE.InstancedMesh(shapes[kind], mat, points.length);
+    mesh.castShadow = (shell.stage.clientWidth || 1024) >= 800;
+    mesh.receiveShadow = true;
+    mesh.userData.points = points;
+    mesh.userData.kind = kind;
+    points.forEach((tree, i) => {
+      const h = tree.scale;
+      const spread = kind === "pine" ? 0.85 : kind === "bloom" ? 1 : 1.05;
+      dummy.position.set(tree.x, tree.y + 1.35 * h - 1.35, tree.z);
+      dummy.rotation.set(0, tree.hue * Math.PI * 2, 0);
+      dummy.scale.set(h * spread, h * (kind === "pine" ? 1.12 : 1), h * spread);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      color.setHex(foliageTone(tree, false));
+      mesh.setColorAt(i, color);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    foliage.push(mesh);
+  }
+  shell.scene.add(trunks, ...foliage);
+  shell.trees = [trunks, ...foliage];
+  shell.treeFoliage = foliage;
 }
 
 function mergeGeos(geos) {

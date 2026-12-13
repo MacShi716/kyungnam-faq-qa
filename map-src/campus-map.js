@@ -3336,6 +3336,9 @@ export function debugSnapshot() {
     avatarCastsShadow: !!(session.avatar && session.avatar.group && session.avatar.group.getObjectsByProperty("castShadow", true).length),
     fog: session.scene && session.scene.fog ? session.scene.fog.density : 0,
     trees: session.treeCount || 0,
+    stairs: session.stairCount || 0,
+    stairSteps: session.stairSteps || 0,
+    walks: session.walkPlan ? session.walkPlan.walks.length : 0,
     roads: session.layerStats ? session.layerStats.roads : 0,
     pbr: !!(session.terrainMesh && session.terrainMesh.material && session.terrainMesh.material.map),
     buildings: session.buildings.map((record) => ({
